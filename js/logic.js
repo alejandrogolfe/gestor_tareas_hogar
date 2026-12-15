@@ -28,6 +28,7 @@ export function weekMonday(key) {
 }
 
 export const addWeeks = (key, n) => isoWeek(addDays(weekMonday(key), 7 * n));
+export const weekSunday = (key) => addDays(weekMonday(key), 6);
 
 // ---------- Texto ----------
 /** Minúsculas, sin acentos ni espacios sobrantes: para comparar nombres. */
@@ -43,6 +44,7 @@ export function emptyState() {
   return {
     version: VERSION, members: {}, tasks: [], history: [], shopping: [],
     catalog: {}, recipes: [], notes: [], lastRollover: null,
+    opIds: [], // ids de las últimas operaciones aplicadas, para no aplicar dos veces la misma
   };
 }
 
@@ -53,8 +55,58 @@ export function migrate(data) {
   return s;
 }
 
+// ---------- Tareas ----------
+export const URGENCY = { alta: 0, media: 1, baja: 2 };
+
+export const sortTasks = (tasks) =>
+  [...tasks].sort((a, b) => URGENCY[a.urgency] - URGENCY[b.urgency] || a.title.localeCompare(b.title, 'es'));
+
+export const needsRollover = (s, week) => !s.lastRollover || s.lastRollover < week;
+
+/** Tareas hechas por persona desde la semana `since` (incluida). */
+export function doneCounts(history, since) {
+  const counts = {};
+  for (const h of history) {
+    if (h.action === 'hecha' && h.week >= since) counts[h.user] = (counts[h.user] || 0) + 1;
+  }
+  return counts;
+}
+
+function findTask(s, id) {
+  const t = s.tasks.find((x) => x.id === id);
+  if (!t) throw new Error('Tarea no encontrada');
+  return t;
+}
+
+function log(s, op, action, t, week = t.week) {
+  s.history.push({ ts: op.ts, user: op.user, action, taskId: t.id, title: t.title, week });
+}
+
+/** Hecha o descartada. Las periódicas se reprograman; las puntuales se cierran. */
+function closeTask(s, a, op, action) {
+  const t = findTask(s, a.id);
+  if (t.status !== 'pendiente') return;
+  const week = isoWeek(a.today);
+  log(s, op, action, t, t.week || week);
+  t.assignee = null;
+  if (t.type === 'periodica') {
+    t.nextDue = addDays(a.today, t.everyDays);
+    t.week = t.nextDue <= weekSunday(week) ? week : null; // si vuelve a tocar esta semana, se queda
+  } else {
+    t.status = action;
+    t.closedAt = op.ts;
+  }
+}
+
+/** Borra historial y tareas cerradas de hace más de un año (siguen en el historial de Git). */
+function prune(s, today) {
+  const cutoff = addDays(today, -365);
+  s.history = s.history.filter((h) => h.ts.slice(0, 10) >= cutoff);
+  s.tasks = s.tasks.filter((t) => t.status === 'pendiente' || (t.closedAt || '').slice(0, 10) >= cutoff);
+}
+
 // ---------- Operaciones ----------
-// Cada cambio es un objeto {type, args, user, ts}. Se guarda en la cola (localStorage) y se
+// Cada cambio es un objeto {id, type, args, user, ts}. Se guarda en la cola (localStorage) y se
 // reaplica sobre el remoto si hay conflicto, así que `apply` debe depender solo de sus datos.
 export const OPS = {
   join: {
@@ -65,12 +117,84 @@ export const OPS = {
     apply(s, a, op) { s.members[op.user] = a.name; },
     msg: (a) => `nombre '${a.name}'`,
   },
+  taskCreate: {
+    apply(s, a, op) {
+      const periodic = a.type === 'periodica';
+      const t = {
+        id: a.id, title: a.title, type: a.type, everyDays: periodic ? a.everyDays : null,
+        urgency: a.urgency, week: a.week, assignee: null, status: 'pendiente',
+        nextDue: periodic ? a.today : null, notes: a.notes || '', createdBy: op.user, createdAt: op.ts,
+      };
+      s.tasks.push(t);
+      log(s, op, 'creada', t);
+    },
+    msg: (a) => `nueva '${a.title}'`,
+  },
+  taskEdit: {
+    apply(s, a, op) {
+      const t = findTask(s, a.id);
+      Object.assign(t, { title: a.title, type: a.type, urgency: a.urgency, week: a.week, notes: a.notes || '' });
+      t.everyDays = a.type === 'periodica' ? a.everyDays : null;
+      t.nextDue = a.type === 'periodica' ? t.nextDue || a.today : null;
+      log(s, op, 'editada', t);
+    },
+    msg: (a) => `editada '${a.title}'`,
+  },
+  taskTake: {
+    apply(s, a, op) { const t = findTask(s, a.id); t.assignee = op.user; log(s, op, 'cogida', t); },
+    msg: (a) => `se queda '${a.title}'`,
+  },
+  taskRelease: {
+    apply(s, a) { findTask(s, a.id).assignee = null; },
+    msg: (a) => `suelta '${a.title}'`,
+  },
+  taskMove: {
+    apply(s, a) { findTask(s, a.id).week = a.week; },
+    msg: (a) => `mueve '${a.title}' a ${a.week || 'backlog'}`,
+  },
+  taskDone: {
+    apply(s, a, op) { closeTask(s, a, op, 'hecha'); },
+    msg: (a) => `hecho '${a.title}'`,
+  },
+  taskDiscard: {
+    apply(s, a, op) { closeTask(s, a, op, 'descartada'); },
+    msg: (a) => `descartado '${a.title}'`,
+  },
+  taskDelete: {
+    apply(s, a, op) {
+      const t = findTask(s, a.id);
+      s.tasks = s.tasks.filter((x) => x !== t);
+      log(s, op, 'borrada', t);
+    },
+    msg: (a) => `borrado '${a.title}'`,
+  },
+  // Cambio de semana. Idempotente: si ya se hizo para esta semana, no hace nada.
+  rollover: {
+    apply(s, a, op) {
+      if (!needsRollover(s, a.week)) return;
+      const sunday = weekSunday(a.week);
+      for (const t of s.tasks) {
+        if (t.status !== 'pendiente') continue;
+        if (t.week && t.week < a.week) { // a) pendientes de semanas pasadas → backlog
+          log(s, { ...op, user: null }, 'devuelta', t);
+          t.week = null;
+          t.assignee = null;
+        }
+        if (t.type === 'periodica' && !t.week && t.nextDue <= sunday) t.week = a.week; // b)
+      }
+      s.lastRollover = a.week;
+      prune(s, a.today);
+    },
+    msg: (a) => `cambio a la semana ${a.week}`,
+  },
 };
 
 export function applyOp(s, op) {
   const def = OPS[op.type];
   if (!def) throw new Error(`Operación desconocida: ${op.type}`);
+  if (op.id && s.opIds.includes(op.id)) return s; // ya aplicada (p. ej. un guardado que sí llegó)
   def.apply(s, op.args, op);
+  if (op.id) s.opIds = [...s.opIds.slice(-199), op.id];
   return s;
 }
 

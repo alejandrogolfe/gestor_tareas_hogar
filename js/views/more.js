@@ -30,6 +30,7 @@ export default function more(root) {
         el('button', { class: 'btn', type: 'submit' }, 'Guardar'),
       ),
     ),
+    el('a', { class: 'btn link', href: '#/historial' }, '📜 Historial'),
     el('section', { class: 'card stack' },
       el('h2', {}, 'Datos'),
       el('button', { class: 'btn', onclick: () => store.refresh() }, 'Recargar ahora'),

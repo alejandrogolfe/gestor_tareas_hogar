@@ -2,7 +2,7 @@
 //   base  = último estado confirmado en GitHub
 //   queue = operaciones locales aún no guardadas
 //   state = base + queue (lo que ve la app)
-import { applyOp, commitMessage, emptyState, migrate } from './logic.js';
+import { applyOp, commitMessage, emptyState, migrate, uid } from './logic.js';
 
 const API = 'https://api.github.com';
 const KEY = 'casa';
@@ -36,7 +36,7 @@ export const exportData = () => state;
 export function onChange(fn) { listeners.add(fn); }
 
 export function dispatch(type, args = {}) {
-  const op = { type, args, user: cfg.login, ts: new Date().toISOString() };
+  const op = { id: uid(), type, args, user: cfg.login, ts: new Date().toISOString() };
   queue.push(op);
   applySafe(state, op);
   persist();

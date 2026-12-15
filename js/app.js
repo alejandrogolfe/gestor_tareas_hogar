@@ -1,17 +1,21 @@
 // Arranque, router por hash y barra de navegación.
 import * as store from './store.js';
 import { el } from './ui.js';
+import { isoWeek, today, needsRollover } from './logic.js';
 import setup from './views/setup.js';
+import tasks from './views/tasks.js';
+import history from './views/history.js';
 import more from './views/more.js';
 
 const soon = (root) => root.append(el('p', { class: 'empty' }, 'Disponible en la próxima versión.'));
 
 const ROUTES = {
-  tareas: { title: 'Tareas', view: soon },
+  tareas: { title: 'Tareas', view: tasks },
   compra: { title: 'Compra', view: soon },
   recetas: { title: 'Recetas', view: soon },
   notas: { title: 'Notas', view: soon },
   mas: { title: 'Más', view: more },
+  historial: { title: 'Historial', view: history, nav: 'mas' },
 };
 
 const STATUS = {
@@ -33,10 +37,10 @@ function render() {
   nav.hidden = !ok;
   statusBtn.hidden = !ok;
   const route = ok ? (ROUTES[currentRoute()] ? currentRoute() : 'tareas') : null;
-  const { title: t, view } = route ? ROUTES[route] : { title: 'Configurar', view: setup };
+  const { title: t, view, nav: navKey = route } = route ? ROUTES[route] : { title: 'Configurar', view: setup };
   title.textContent = t;
   for (const a of nav.querySelectorAll('a')) {
-    if (a.dataset.route === route) a.setAttribute('aria-current', 'page');
+    if (a.dataset.route === navKey) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   const focus = saveFocus();
@@ -66,10 +70,29 @@ function renderStatus() {
   statusBtn.dataset.status = s;
 }
 
+// Cambio de semana: se lanza tras la primera carga del remoto y cada vez que cambian los datos.
+let synced = false;
+function maybeRollover() {
+  const week = isoWeek();
+  if (synced && needsRollover(store.getState(), week)) store.dispatch('rollover', { week, today: today() });
+}
+
+async function boot() {
+  await store.start();
+  synced = true;
+  maybeRollover();
+}
+
 statusBtn.addEventListener('click', () => store.refresh());
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
-store.onChange((kind) => (kind === 'state' ? render() : renderStatus()));
+document.addEventListener('casa:render', render);
+document.addEventListener('casa:configured', boot);
+store.onChange((kind) => {
+  if (kind === 'status') return renderStatus();
+  maybeRollover();
+  render();
+});
 
 render();
 renderStatus();
-if (store.isConfigured()) store.start(); // si no, lo arranca la pantalla Configurar
+if (store.isConfigured()) boot(); // si no, arranca tras la pantalla Configurar

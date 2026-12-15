@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isoWeek, weekMonday, addWeeks, addDays, daysBetween, normalize,
-  emptyState, migrate, applyOp, commitMessage,
+  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts,
 } from '../js/logic.js';
 
 test('isoWeek: semanas ISO, incluidos cambios de año', () => {
@@ -48,4 +48,97 @@ test('join es idempotente y commitMessage es legible', () => {
   applyOp(s, { ...op, args: { login: 'ana', name: 'Otro' } });
   assert.deepEqual(s.members, { ana: 'Ana' });
   assert.equal(commitMessage([op]), 'ana: se une Ana');
+});
+
+// ---------- Tareas ----------
+let n = 0;
+const op = (type, args, user = 'ana', ts = '2026-12-15T10:00:00.000Z') => ({ id: `op${++n}`, type, args, user, ts });
+
+function withTask(fields = {}) {
+  const s = emptyState();
+  applyOp(s, op('taskCreate', {
+    id: 't1', title: 'Fregar baño', type: 'puntual', urgency: 'media', week: '2026-W51', today: '2026-12-15', ...fields,
+  }));
+  return s;
+}
+
+test('puntual hecha queda cerrada y en el historial', () => {
+  const s = withTask();
+  applyOp(s, op('taskDone', { id: 't1', title: 'Fregar baño', today: '2026-12-15' }));
+  assert.equal(s.tasks[0].status, 'hecha');
+  assert.deepEqual(s.history.map((h) => h.action), ['creada', 'hecha']);
+  assert.equal(s.history[1].week, '2026-W51');
+});
+
+test('periódica hecha: nextDue = hoy + everyDays y vuelve al backlog', () => {
+  const s = withTask({ type: 'periodica', everyDays: 7 });
+  applyOp(s, op('taskDone', { id: 't1', title: 'x', today: '2026-12-15' }));
+  const t = s.tasks[0];
+  assert.equal(t.status, 'pendiente');
+  assert.equal(t.nextDue, '2026-12-22');
+  assert.equal(t.week, null);
+});
+
+test('periódica que vuelve a tocar esta misma semana se queda en la semana', () => {
+  const s = withTask({ type: 'periodica', everyDays: 2 });
+  applyOp(s, op('taskDiscard', { id: 't1', title: 'x', today: '2026-12-15' }));
+  assert.equal(s.tasks[0].nextDue, '2026-12-17');
+  assert.equal(s.tasks[0].week, '2026-W51');
+  assert.equal(s.history.at(-1).action, 'descartada');
+});
+
+test('una operación ya aplicada no se aplica dos veces', () => {
+  const s = withTask({ type: 'periodica', everyDays: 7 });
+  const done = op('taskDone', { id: 't1', title: 'x', today: '2026-12-15' });
+  applyOp(s, done);
+  applyOp(s, done);
+  assert.equal(s.tasks[0].nextDue, '2026-12-22');
+  assert.equal(s.history.filter((h) => h.action === 'hecha').length, 1);
+});
+
+test('rollover: pendientes pasadas al backlog y periódicas que tocan a la semana', () => {
+  const s = withTask(); // puntual en W51
+  applyOp(s, op('taskCreate', { id: 't2', title: 'Plantas', type: 'periodica', everyDays: 7, urgency: 'baja', week: null, today: '2026-12-15' }));
+  s.tasks[1].nextDue = '2026-12-23'; // miércoles de la W52
+  applyOp(s, op('taskCreate', { id: 't3', title: 'Horno', type: 'periodica', everyDays: 30, urgency: 'baja', week: null, today: '2026-12-15' }));
+  s.tasks[2].nextDue = '2027-01-10'; // aún no toca
+  s.tasks[0].assignee = 'ana';
+  s.lastRollover = '2026-W51';
+
+  applyOp(s, op('rollover', { week: '2026-W52', today: '2026-12-21' }));
+  assert.equal(s.tasks[0].week, null);
+  assert.equal(s.tasks[0].assignee, null);
+  assert.equal(s.tasks[1].week, '2026-W52');
+  assert.equal(s.tasks[2].week, null);
+  assert.equal(s.lastRollover, '2026-W52');
+  assert.equal(s.history.at(-1).action, 'devuelta');
+});
+
+test('rollover es idempotente', () => {
+  const s = withTask();
+  s.lastRollover = '2026-W51';
+  applyOp(s, op('rollover', { week: '2026-W52', today: '2026-12-21' }));
+  const snapshot = JSON.stringify({ ...s, opIds: [] });
+  applyOp(s, op('rollover', { week: '2026-W52', today: '2026-12-21' })); // otro móvil, otra op
+  applyOp(s, op('rollover', { week: '2026-W51', today: '2026-12-21' })); // semana antigua
+  assert.equal(JSON.stringify({ ...s, opIds: [] }), snapshot);
+});
+
+test('rollover borra historial de hace más de un año', () => {
+  const s = withTask();
+  s.history.unshift({ ts: '2025-01-01T00:00:00.000Z', user: 'ana', action: 'hecha', taskId: 'z', title: 'viejo', week: '2025-W01' });
+  applyOp(s, op('rollover', { week: '2026-W52', today: '2026-12-21' }));
+  assert.ok(!s.history.some((h) => h.title === 'viejo'));
+});
+
+test('sortTasks por urgencia y doneCounts por persona', () => {
+  const ts = [{ title: 'b', urgency: 'baja' }, { title: 'a', urgency: 'alta' }, { title: 'c', urgency: 'media' }];
+  assert.deepEqual(sortTasks(ts).map((t) => t.title), ['a', 'c', 'b']);
+  const h = [
+    { action: 'hecha', user: 'ana', week: '2026-W50' },
+    { action: 'hecha', user: 'ana', week: '2026-W40' },
+    { action: 'descartada', user: 'luis', week: '2026-W51' },
+    { action: 'hecha', user: 'luis', week: '2026-W51' },
+  ];
+  assert.deepEqual(doneCounts(h, '2026-W48'), { ana: 1, luis: 1 });
 });

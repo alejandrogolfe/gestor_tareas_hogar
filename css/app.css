@@ -193,3 +193,131 @@ label { font-size: .9rem; color: var(--muted); }
   transition: opacity .2s, transform .2s;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.btn.link { display: flex; align-items: center; text-decoration: none; }
+.btn.icon { width: 44px; padding: 0; font-size: 1.5rem; line-height: 1; }
+.row.end { justify-content: flex-end; flex-wrap: wrap; }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+textarea.short { min-height: 64px; }
+
+/* ---------- Selector segmentado ---------- */
+.seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--line);
+}
+.seg-btn {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+}
+.seg-btn[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px #0002; }
+.seg-btn.u-alta[aria-pressed="true"] { color: var(--high); }
+.seg-btn.u-media[aria-pressed="true"] { color: var(--mid); }
+.seg-btn.u-baja[aria-pressed="true"] { color: var(--low); }
+
+/* ---------- Semana ---------- */
+.weeknav { display: flex; align-items: center; gap: 8px; }
+.weeklabel {
+  flex: 1;
+  display: grid;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  min-height: 44px;
+}
+.weeklabel small { color: var(--muted); }
+
+/* ---------- Tarjeta de tarea ---------- */
+.task {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--u, var(--line));
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.u-alta { --u: var(--high); }
+.u-media { --u: var(--mid); }
+.u-baja { --u: var(--low); }
+.task-body {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.task-title { font-size: 1.05rem; font-weight: 600; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .85rem; color: var(--muted); }
+.tag { color: var(--u); font-weight: 700; text-transform: uppercase; font-size: .75rem; letter-spacing: .03em; }
+.task-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 10px 10px; }
+.closed li { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+
+/* ---------- Botón flotante ---------- */
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+  z-index: 6;
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 2rem;
+  line-height: 1;
+  box-shadow: 0 4px 12px #0004;
+}
+
+/* ---------- Hoja modal ---------- */
+dialog.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  margin: auto auto 0;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--text);
+  overflow-y: auto;
+}
+dialog.sheet::backdrop { background: #0007; }
+.chip {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: .85rem;
+  white-space: nowrap;
+}
+
+/* ---------- Historial ---------- */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; text-align: center; }
+.summary div { display: grid; padding: 8px; border-radius: 10px; background: var(--bg); }
+.summary strong { font-size: 1.8rem; line-height: 1.1; color: var(--accent); }
+.hist li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+main { padding-bottom: 88px; } /* hueco para el botón flotante */

@@ -15,7 +15,7 @@ export default function setup(root) {
     button.textContent = 'Comprobando…';
     try {
       await store.configure(repo.value, token.value);
-      store.start();
+      document.dispatchEvent(new Event('casa:configured'));
       location.hash = '#/tareas';
     } catch (err) {
       error.textContent = err.message;

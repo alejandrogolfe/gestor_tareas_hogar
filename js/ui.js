@@ -24,7 +24,26 @@ export function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
 }
 
-export const memberName = (state, login) => state.members[login] || login || '—';
+/** Pide a app.js que vuelva a dibujar la pantalla (p. ej. al cambiar de pestaña interna). */
+export const refreshView = () => document.dispatchEvent(new Event('casa:render'));
+
+export const memberName = (state, login) => (login ? state.members[login] || login : 'Automático');
+
+/** '2026-12-14' → '14 dic' */
+export function shortDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+}
+
+/** Ventana modal tipo hoja. Devuelve el <dialog>; se borra sola al cerrarse. */
+export function openSheet(...children) {
+  const d = el('dialog', { class: 'sheet' }, ...children);
+  d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // tocar fuera cierra
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
 
 export function fmtDate(ts) {
   return new Date(ts).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
