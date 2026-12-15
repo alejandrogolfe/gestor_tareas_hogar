@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#2e6b4f">
+  <title>Casa</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1 id="title">Casa</h1>
+    <button id="status" class="status" type="button" hidden></button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav" class="tabs" hidden>
+    <a href="#/tareas" data-route="tareas"><span aria-hidden="true">🧹</span>Tareas</a>
+    <a href="#/compra" data-route="compra"><span aria-hidden="true">🛒</span>Compra</a>
+    <a href="#/recetas" data-route="recetas"><span aria-hidden="true">🍲</span>Recetas</a>
+    <a href="#/notas" data-route="notas"><span aria-hidden="true">📝</span>Notas</a>
+    <a href="#/mas" data-route="mas"><span aria-hidden="true">☰</span>Más</a>
+  </nav>
+</body>
+</html>
