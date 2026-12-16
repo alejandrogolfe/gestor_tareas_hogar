@@ -7,7 +7,7 @@ let who = ''; // '' = todos
 
 const VERB = {
   creada: 'creó', cogida: 'se quedó', hecha: 'hizo', descartada: 'descartó',
-  devuelta: 'devolvió al backlog', editada: 'editó', borrada: 'borró',
+  devuelta: 'devolvió a pendientes', editada: 'editó', borrada: 'borró',
 };
 const MAX = 200;
 

@@ -414,3 +414,4 @@ h3 { font-size: 1.05rem; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.task-actions .btn.icon { margin-right: auto; font-size: 1.2rem; } /* borrar, separado de "Hecha" */

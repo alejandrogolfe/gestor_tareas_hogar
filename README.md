@@ -20,7 +20,8 @@ App web para móvil que sirve para repartir las tareas del hogar entre 2 y 4 per
 | F3 | Lista de la compra con autocompletado | ✅ Hecha (commit `4701a8c`) |
 | F4 | Recetas y "¿Qué cenamos?" | ✅ Hecha (commit `a17f5f1`) |
 | F5 | Notas con buscador, PWA, exportar copia y guía del README | ✅ Hecha (commit `7912ce7`) |
-| F6 | Registrar compra e historial de compras | ✅ Hecha |
+| F6 | Registrar compra e historial de compras | ✅ Hecha (commit `645f1f8`) |
+| F7 | Tareas: "Pendiente" en vez de "Backlog", borrar desde la tarjeta y apuntar periódicas hechas antes de tiempo | ✅ Hecha |
 
 Al terminar cada fase: commit, actualizar esta tabla y anotar qué probar desde el móvil.
 
@@ -87,6 +88,13 @@ Archivos: `js/views/purchases.js` (ruta `#/compras`), y la operación `shopRegis
 - [x] Si dos personas registran a la vez, la segunda no hace nada (ya no quedan comprados)
 - [x] Pantalla **Historial de compras** (enlace al final de *Compra*): fecha, quién y qué productos, más recientes primero
 - [x] Las compras de hace más de un año se borran con la limpieza semanal (siguen en el historial de Git)
+
+### F7: Mejoras en tareas ✅
+- [x] La pestaña **Backlog** se llama **Pendiente** (tareas sin semana). En el código y en los datos sigue siendo `week: null`
+- [x] Botón **🗑** para borrar en cada tarjeta, con confirmación
+- [x] Periódicas: en su ficha, **¿Ya la has hecho?** con un selector de fecha (hoy o un día anterior). `taskDone` acepta `doneOn` y el contador vuelve a empezar desde ese día (`nextDue = doneOn + everyDays`)
+- [x] Al marcar una periódica como hecha, el aviso dice cuándo toca la próxima vez
+- [x] En el historial, "hecha" cuenta en la semana en que se hizo, no en la que estaba planificada
 
 ### Ideas para más adelante (no hechas)
 - Cantidad en la compra (el campo `qty` existe en los datos, pero la pantalla aún no lo usa)

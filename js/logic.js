@@ -83,21 +83,28 @@ function log(s, op, action, t, week = t.week) {
   s.history.push({ ts: op.ts, user: op.user, action, taskId: t.id, title: t.title, week });
 }
 
-/** Hecha o descartada. Las periódicas se reprograman; las puntuales se cierran. */
+/**
+ * Hecha o descartada. Las periódicas se reprograman desde el día en que se hicieron (a.doneOn, por
+ * defecto hoy), aunque fuera antes de tiempo: así el contador vuelve a empezar. Las puntuales se cierran.
+ */
 function closeTask(s, a, op, action) {
   const t = findTask(s, a.id);
   if (t.status !== 'pendiente') return;
+  const doneOn = a.doneOn || a.today;
   const week = isoWeek(a.today);
-  log(s, op, action, t, t.week || week);
+  log(s, op, action, t, isoWeek(doneOn)); // cuenta en la semana en que se hizo
   t.assignee = null;
   if (t.type === 'periodica') {
-    t.nextDue = addDays(a.today, t.everyDays);
+    t.nextDue = nextDueAfter(t, doneOn);
     t.week = t.nextDue <= weekSunday(week) ? week : null; // si vuelve a tocar esta semana, se queda
   } else {
     t.status = action;
     t.closedAt = op.ts;
   }
 }
+
+/** Próxima vez que toca una periódica si se hace el día `doneOn`. */
+export const nextDueAfter = (t, doneOn) => addDays(doneOn, t.everyDays);
 
 /** Borra historial y tareas cerradas de hace más de un año (siguen en el historial de Git). */
 function prune(s, today) {
@@ -215,7 +222,7 @@ export const OPS = {
   },
   taskMove: {
     apply(s, a) { findTask(s, a.id).week = a.week; },
-    msg: (a) => `mueve '${a.title}' a ${a.week || 'backlog'}`,
+    msg: (a) => `mueve '${a.title}' a ${a.week || 'pendientes'}`,
   },
   taskDone: {
     apply(s, a, op) { closeTask(s, a, op, 'hecha'); },

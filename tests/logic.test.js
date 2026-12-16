@@ -267,3 +267,21 @@ test('registrar compra: guarda lo comprado, deja lo pendiente y no repite', () =
 test('migrate añade purchases a datos antiguos', () => {
   assert.deepEqual(migrate({ version: 1, shopping: [] }).purchases, []);
 });
+
+test('periódica hecha antes de tiempo, en un día anterior: el contador empieza desde ese día', () => {
+  // Cristales cada 30 días; tocaba el 15-ene, pero se hicieron el lunes 14-dic (lo apunto el 16-dic)
+  const s = withTask({ type: 'periodica', everyDays: 30, week: null, today: '2026-12-16' });
+  s.tasks[0].nextDue = '2027-01-15';
+  applyOp(s, op('taskDone', { id: 't1', title: 'Cristales', today: '2026-12-16', doneOn: '2026-12-14' }));
+  const t = s.tasks[0];
+  assert.equal(t.nextDue, '2027-01-13');
+  assert.equal(t.week, null);
+  assert.equal(t.status, 'pendiente');
+  assert.equal(s.history.at(-1).week, '2026-W51'); // cuenta en la semana en que se hizo
+});
+
+test('hecha cuenta en la semana en que se hace, no en la que estaba planificada', () => {
+  const s = withTask({ week: '2026-W52' }); // planificada para la semana que viene
+  applyOp(s, op('taskDone', { id: 't1', title: 'Fregar baño', today: '2026-12-15' }));
+  assert.equal(s.history.at(-1).week, '2026-W51');
+});

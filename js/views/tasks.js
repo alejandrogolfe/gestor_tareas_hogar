@@ -1,7 +1,7 @@
-// Tareas: "Semana" (con selector de semana) y "Backlog".
+// Tareas: "Semana" (con selector de semana) y "Pendiente" (tareas sin semana; internamente, week = null).
 import * as store from '../store.js';
 import { el, toast, memberName, shortDate, refreshView, openSheet } from '../ui.js';
-import { isoWeek, addWeeks, weekMonday, weekSunday, today, sortTasks, uid } from '../logic.js';
+import { isoWeek, addWeeks, weekMonday, weekSunday, today, sortTasks, uid, nextDueAfter } from '../logic.js';
 
 let tab = 'semana'; // 'semana' | 'backlog'
 let viewWeek = null; // semana que se está mirando (null = la actual)
@@ -31,7 +31,7 @@ export default function tasks(root) {
   }, label);
 
   root.append(
-    el('div', { class: 'seg' }, segBtn('semana', 'Semana'), segBtn('backlog', `Backlog (${backlog.length})`)),
+    el('div', { class: 'seg' }, segBtn('semana', 'Semana'), segBtn('backlog', `Pendiente (${backlog.length})`)),
     tab === 'semana' ? weekView(s, week) : backlogView(s, backlog),
     el('button', {
       class: 'fab', 'aria-label': 'Nueva tarea',
@@ -58,7 +58,7 @@ function weekView(s, week) {
     ),
     pending.length
       ? pending.map((t) => taskCard(s, t, false))
-      : el('p', { class: 'empty' }, week < current ? 'No quedó nada pendiente.' : 'No hay tareas pendientes. 🎉'),
+      : el('p', { class: 'empty' }, week < current ? 'No quedó nada pendiente.' : 'No hay tareas para esta semana. 🎉'),
     closed.length > 0 && el('section', { class: 'card stack closed' },
       el('h2', {}, `Hechas (${closed.filter((h) => h.action === 'hecha').length})`),
       el('ul', { class: 'plain' }, closed.map((h) => el('li', {},
@@ -70,7 +70,7 @@ function weekView(s, week) {
 }
 
 function backlogView(s, backlog) {
-  if (!backlog.length) return el('p', { class: 'empty' }, 'El backlog está vacío.');
+  if (!backlog.length) return el('p', { class: 'empty' }, 'No hay tareas pendientes sin semana.');
   return el('div', { class: 'stack' }, sortTasks(backlog).map((t) => taskCard(s, t, true)));
 }
 
@@ -81,7 +81,7 @@ function taskCard(s, t, inBacklog) {
 
   function close(type, msg) {
     store.dispatch(type, { ...args, today: today() });
-    toast(`${msg}: ${t.title}`);
+    toast(doneMessage(t, msg, today()));
   }
 
   let main;
@@ -101,10 +101,26 @@ function taskCard(s, t, inBacklog) {
       ),
     ),
     el('div', { class: 'task-actions' },
+      el('button', { class: 'btn icon danger', 'aria-label': `Borrar ${t.title}`, onclick: () => removeTask(t) }, '🗑'),
       main,
       action('✓ Hecha', () => close('taskDone', 'Hecha'), 'btn primary'),
     ),
   );
+}
+
+/** "Hecha: X" y, si es periódica, cuándo vuelve a tocar. */
+function doneMessage(t, msg, doneOn) {
+  return t.type === 'periodica'
+    ? `${msg}: ${t.title}. Próxima vez: ${shortDate(nextDueAfter(t, doneOn))}`
+    : `${msg}: ${t.title}`;
+}
+
+/** Borra una tarea tras confirmarlo. Devuelve true si se borró. */
+function removeTask(t) {
+  if (!confirm(`¿Borrar "${t.title}"? Si ya la hicisteis, mejor márcala como hecha.`)) return false;
+  store.dispatch('taskDelete', { id: t.id, title: t.title });
+  toast(`Borrada: ${t.title}`);
+  return true;
 }
 
 /** Alta (t = null) o edición de una tarea, en una hoja modal. */
@@ -129,12 +145,12 @@ function taskForm(t, defaultWeek = null) {
     onclick: () => { urgency = u; urgBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.keys(URG_LABEL)[i] === u))); },
   }, URG_LABEL[u]));
 
-  // Destino: backlog, esta semana y las 4 siguientes (y la semana actual de la tarea si es otra).
+  // Destino: pendiente (sin semana), esta semana y las 4 siguientes (y la semana actual de la tarea si es otra).
   const weeks = [0, 1, 2, 3, 4].map((n) => addWeeks(current, n));
   const initialWeek = t ? t.week : defaultWeek;
   if (initialWeek && !weeks.includes(initialWeek)) weeks.unshift(initialWeek);
   const dest = el('select', {},
-    el('option', { value: '' }, 'Backlog (sin semana)'),
+    el('option', { value: '' }, 'Pendiente (sin semana)'),
     weeks.map((w) => el('option', { value: w }, `${weekName(w)} (${weekRange(w)})`)));
   dest.value = initialWeek || '';
 
@@ -152,10 +168,18 @@ function taskForm(t, defaultWeek = null) {
     sheet.close();
   }
 
-  function extra(type, msg) {
-    if (type === 'taskDelete' && !confirm(`¿Borrar "${t.title}"? Si ya la hicisteis, mejor márcala como hecha.`)) return;
-    store.dispatch(type, { id: t.id, title: t.title, today: today() });
-    toast(`${msg}: ${t.title}`);
+  function discard() {
+    store.dispatch('taskDiscard', { id: t.id, title: t.title, today: today() });
+    toast(doneMessage(t, 'Descartada', today()));
+    sheet.close();
+  }
+
+  // Periódicas: apuntar que se hizo (hoy o un día anterior) aunque aún no tocara; el contador vuelve a empezar.
+  const doneOn = el('input', { type: 'date', value: today(), max: today() });
+  function registerDone() {
+    const day = doneOn.value && doneOn.value <= today() ? doneOn.value : today();
+    store.dispatch('taskDone', { id: t.id, title: t.title, today: today(), doneOn: day });
+    toast(doneMessage(t, 'Hecha', day));
     sheet.close();
   }
 
@@ -171,9 +195,15 @@ function taskForm(t, defaultWeek = null) {
       el('button', { type: 'button', class: 'btn', onclick: () => sheet.close() }, 'Cancelar'),
       el('button', { type: 'submit', class: 'btn primary' }, t ? 'Guardar' : 'Añadir'),
     ),
+    t?.type === 'periodica' && el('section', { class: 'card stack' },
+      el('h3', {}, '¿Ya la has hecho?'),
+      el('p', { class: 'muted small' }, `Toca el ${shortDate(t.nextDue)}. Si la has hecho antes, apúntalo y el contador empieza de nuevo desde ese día.`),
+      el('div', { class: 'row' }, doneOn,
+        el('button', { type: 'button', class: 'btn primary', onclick: registerDone }, '✓ Hecha ese día')),
+    ),
     t && el('div', { class: 'row end' },
-      el('button', { type: 'button', class: 'btn', onclick: () => extra('taskDiscard', 'Descartada') }, 'Descartar'),
-      el('button', { type: 'button', class: 'btn danger', onclick: () => extra('taskDelete', 'Borrada') }, 'Borrar'),
+      el('button', { type: 'button', class: 'btn', onclick: discard }, 'Descartar'),
+      el('button', { type: 'button', class: 'btn danger', onclick: () => removeTask(t) && sheet.close() }, 'Borrar'),
     ),
   ));
   if (!t) title.focus();
