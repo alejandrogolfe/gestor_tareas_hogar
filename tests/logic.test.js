@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isoWeek, weekMonday, addWeeks, addDays, daysBetween, normalize,
-  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest,
+  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest, pendingKeys, splitMissing, recommend,
 } from '../js/logic.js';
 
 test('isoWeek: semanas ISO, incluidos cambios de año', () => {
@@ -181,10 +181,48 @@ test('suggest: empieza-por primero, luego más usados; oculta los pendientes', (
     'mantequilla de leche': { name: 'Mantequilla de leche', uses: 20, last: '2026-12-10' },
     'pan': { name: 'Pan', uses: 50, last: '2026-12-10' },
   };
-  assert.deepEqual(suggest(s, 'LÉCHE').map((x) => x.name), ['Leche de avena', 'Leche', 'Mantequilla de leche']);
+  assert.deepEqual(suggest(s.catalog, 'LÉCHE', pendingKeys(s)).map((x) => x.name), ['Leche de avena', 'Leche', 'Mantequilla de leche']);
   add(s, 'leche de avena');
-  assert.deepEqual(suggest(s, 'lec').map((x) => x.name), ['Leche', 'Mantequilla de leche']);
-  assert.deepEqual(suggest(s, '  '), []);
+  assert.deepEqual(suggest(s.catalog, 'lec', pendingKeys(s)).map((x) => x.name), ['Leche', 'Mantequilla de leche']);
+  assert.deepEqual(suggest(s.catalog, '  '), []);
   applyOp(s, op('catalogRemove', { key: 'leche' }));
-  assert.deepEqual(suggest(s, 'lec').map((x) => x.name), ['Mantequilla de leche']);
+  assert.deepEqual(suggest(s.catalog, 'lec', pendingKeys(s)).map((x) => x.name), ['Mantequilla de leche']);
+});
+
+test('splitMissing: separa lo que falta de lo que ya estaba, sin repetir', () => {
+  const s = emptyState();
+  add(s, 'Huevos', 'Aceite');
+  const { missing, already } = splitMissing(s, ['huevos', 'Patatas', 'Cebolla', 'patatas ', '', 'ACEITE']);
+  assert.deepEqual(missing, ['Patatas', 'Cebolla']);
+  assert.deepEqual(already, ['huevos', 'ACEITE']);
+});
+
+// ---------- Recetas ----------
+test('recetas: alta, edición, cocinada y borrado', () => {
+  const s = emptyState();
+  applyOp(s, op('recipeSave', { id: 'r1', name: 'Tortilla', ingredients: ['Huevos'], steps: '', isDinner: true }));
+  applyOp(s, op('recipeCooked', { id: 'r1', name: 'Tortilla', today: '2026-12-10' }));
+  applyOp(s, op('recipeSave', { id: 'r1', name: 'Tortilla de patatas', ingredients: ['Huevos', 'Patatas'], steps: 'Batir', isDinner: true }));
+  assert.equal(s.recipes.length, 1);
+  assert.equal(s.recipes[0].name, 'Tortilla de patatas');
+  assert.equal(s.recipes[0].lastCooked, '2026-12-10'); // editar no borra cuándo se cocinó
+  applyOp(s, op('recipeDelete', { id: 'r1', name: 'Tortilla de patatas' }));
+  assert.deepEqual(s.recipes, []);
+});
+
+test('recommend: solo cenas, prioriza lo que más tiempo lleva sin hacerse y respeta exclude', () => {
+  const r = (id, lastCooked, isDinner = true) => ({ id, name: id, ingredients: [], isDinner, lastCooked });
+  const recipes = [
+    r('ayer', '2026-12-14'), r('hace20', '2026-11-25'), r('nunca', null),
+    r('hace5', '2026-12-10'), r('postre', null, false),
+  ];
+  const noRandom = { rand: () => 0 };
+  const ids = (list) => list.map((x) => x.id);
+  assert.deepEqual(ids(recommend(recipes, '2026-12-15', noRandom)), ['nunca', 'hace20', 'hace5']);
+  assert.deepEqual(ids(recommend(recipes, '2026-12-15', { ...noRandom, n: 1, exclude: ['nunca', 'hace20'] })), ['hace5']);
+  assert.deepEqual(ids(recommend(recipes, '2026-12-15', { ...noRandom, exclude: ['nunca', 'hace20', 'hace5', 'ayer'] })), []);
+  // El azar puede adelantar una receta reciente, pero nunca más de 10 días
+  let i = 0;
+  const rand = () => [0, 0, 0, 0.99][i++]; // máximo azar a 'hace5' (5 + 9,9 días)
+  assert.deepEqual(ids(recommend(recipes, '2026-12-15', { rand })), ['nunca', 'hace20', 'hace5']);
 });

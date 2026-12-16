@@ -17,9 +17,9 @@ App web para móvil que sirve para repartir las tareas del hogar entre 2 y 4 per
 |------|-----------|--------|
 | F1 | Base, login con token, router y sincronización | ✅ Hecha (commit `c8dcc8c`) |
 | F2 | Tareas por semana y backlog, rollover e historial | ✅ Hecha (commit `73eee1e`) |
-| F3 | Lista de la compra con autocompletado | ✅ Hecha |
-| F4 | Recetas y "¿Qué cenamos?" | ⏳ Pendiente ← **siguiente** |
-| F5 | Notas, PWA, exportar copia y guía del README | ⏳ Pendiente |
+| F3 | Lista de la compra con autocompletado | ✅ Hecha (commit `4701a8c`) |
+| F4 | Recetas y "¿Qué cenamos?" | ✅ Hecha |
+| F5 | Notas, PWA, exportar copia y guía del README | ⏳ Pendiente ← **siguiente** |
 
 Al terminar cada fase: commit, actualizar esta tabla y anotar qué probar desde el móvil.
 
@@ -63,14 +63,14 @@ Archivos: `js/views/shopping.js`, con las operaciones y `suggest()` en `js/logic
 - [x] Borrar productos del catálogo: botón **Editar sugerencias** al final de la pantalla
 - [x] Tests: deduplicación del catálogo y orden de las sugerencias
 
-### F4: Recetas y cenas ⏳
-Archivos: `js/views/recipes.js` (nuevo), operaciones y recomendador en `js/logic.js`.
-- [ ] Operaciones: `recipeSave` (alta y edición), `recipeDelete`, `recipeCooked` (`lastCooked = hoy`)
-- [ ] Formulario: nombre, ingredientes (uno por línea, con autocompletado del catálogo reutilizando el de F3), pasos (textarea) y casilla **Es cena**
-- [ ] **Añadir a la compra**: añade los ingredientes que no estén pendientes y avisa "5 añadidos, 2 ya estaban" (reutiliza `shopAdd`)
-- [ ] **¿Qué cenamos?**: 3 recetas con `isDinner`, puntuación = días desde `lastCooked` + componente aleatorio (las nunca cocinadas, primero)
-- [ ] En cada propuesta: **Cenamos esto**, **Añadir ingredientes a la compra** y **Otra**
-- [ ] Tests del recomendador (pasando el aleatorio como parámetro para que sea determinista)
+### F4: Recetas y cenas ✅
+Archivos: `js/views/recipes.js`, con las operaciones, `recommend()` y `splitMissing()` en `js/logic.js`.
+- [x] Operaciones: `recipeSave` (alta y edición), `recipeDelete`, `recipeCooked` (`lastCooked = hoy`)
+- [x] Formulario: nombre, ingredientes (uno por línea, con autocompletado del catálogo reutilizando el de F3), pasos (textarea) y casilla **Es cena**
+- [x] **Añadir a la compra**: añade los ingredientes que no estén pendientes y avisa "5 añadidos, 2 ya estaban" (`splitMissing` + `shopAdd`)
+- [x] **¿Qué cenamos?**: 3 recetas con `isDinner`, puntuación = días desde `lastCooked` + componente aleatorio (una receta nunca cocinada cuenta como 60 días; el azar suma hasta 10 días)
+- [x] En cada propuesta: **Cenamos esto**, **🛒 A la compra** y **Otra** (la siguiente mejor que aún no haya salido). En la ficha de cada receta: **La hemos cocinado hoy**
+- [x] Tests del recomendador (pasando el aleatorio como parámetro para que sea determinista)
 
 ### F5: Notas, PWA, exportar y README ⏳
 - [ ] `js/views/notes.js`: lista de notas con autor y fecha, y operaciones `noteSave` y `noteDelete`

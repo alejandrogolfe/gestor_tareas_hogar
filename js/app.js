@@ -6,6 +6,7 @@ import setup from './views/setup.js';
 import tasks from './views/tasks.js';
 import history from './views/history.js';
 import shopping from './views/shopping.js';
+import recipes from './views/recipes.js';
 import more from './views/more.js';
 
 const soon = (root) => root.append(el('p', { class: 'empty' }, 'Disponible en la próxima versión.'));
@@ -13,7 +14,7 @@ const soon = (root) => root.append(el('p', { class: 'empty' }, 'Disponible en la
 const ROUTES = {
   tareas: { title: 'Tareas', view: tasks },
   compra: { title: 'Compra', view: shopping },
-  recetas: { title: 'Recetas', view: soon },
+  recetas: { title: 'Recetas', view: recipes },
   notas: { title: 'Notas', view: soon },
   mas: { title: 'Más', view: more },
   historial: { title: 'Historial', view: history, nav: 'mas' },

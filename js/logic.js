@@ -110,20 +110,53 @@ function prune(s, today) {
 export const findPending = (s, name) =>
   s.shopping.find((i) => i.status === 'falta' && normalize(i.name) === normalize(name));
 
+/** Nombres normalizados de lo que falta en la compra. */
+export const pendingKeys = (s) => new Set(s.shopping.filter((i) => i.status === 'falta').map((i) => normalize(i.name)));
+
 /**
  * Sugerencias del catálogo para lo que se está escribiendo: primero las que empiezan por el texto,
- * luego por más usadas y más recientes. No sugiere lo que ya está pendiente.
+ * luego por más usadas y más recientes. `exclude`: nombres normalizados que no hay que sugerir.
  */
-export function suggest(s, text, limit = 6) {
+export function suggest(catalog, text, exclude = new Set(), limit = 6) {
   const q = normalize(text);
   if (!q) return [];
-  const pending = new Set(s.shopping.filter((i) => i.status === 'falta').map((i) => normalize(i.name)));
-  return Object.entries(s.catalog)
-    .filter(([key]) => key.includes(q) && !pending.has(key))
+  return Object.entries(catalog)
+    .filter(([key]) => key.includes(q) && !exclude.has(key))
     .sort(([ka, a], [kb, b]) =>
       kb.startsWith(q) - ka.startsWith(q) || b.uses - a.uses || (b.last || '').localeCompare(a.last || ''))
     .slice(0, limit)
     .map(([key, c]) => ({ key, name: c.name || key }));
+}
+
+/** Separa una lista de nombres en los que faltan por añadir a la compra y los que ya estaban. */
+export function splitMissing(s, names) {
+  const pending = pendingKeys(s);
+  const seen = new Set();
+  const missing = [], already = [];
+  for (const name of names) {
+    const key = normalize(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    (pending.has(key) ? already : missing).push(name.trim());
+  }
+  return { missing, already };
+}
+
+// ---------- Recetas ----------
+const NEVER_COOKED_DAYS = 60; // una receta nunca cocinada cuenta como si llevara 60 días sin hacerse
+const RANDOM_DAYS = 10;       // hasta 10 días extra al azar, para que no salga siempre lo mismo
+
+/**
+ * Propone `n` recetas de cena: más puntos cuantos más días lleven sin cocinarse, más un poco de azar.
+ * `exclude`: ids que no hay que proponer (las que ya se están mostrando).
+ */
+export function recommend(recipes, today, { n = 3, exclude = [], rand = Math.random } = {}) {
+  return recipes
+    .filter((r) => r.isDinner && !exclude.includes(r.id))
+    .map((r) => ({ r, score: (r.lastCooked ? daysBetween(r.lastCooked, today) : NEVER_COOKED_DAYS) + rand() * RANDOM_DAYS }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, n)
+    .map((x) => x.r);
 }
 
 // ---------- Operaciones ----------
@@ -222,6 +255,24 @@ export const OPS = {
   catalogRemove: {
     apply(s, a) { delete s.catalog[a.key]; },
     msg: (a) => `olvida '${a.key}'`,
+  },
+  // Alta o edición (si ya existe una con ese id).
+  recipeSave: {
+    apply(s, a) {
+      const fields = { name: a.name, ingredients: a.ingredients, steps: a.steps || '', isDinner: Boolean(a.isDinner) };
+      const r = s.recipes.find((x) => x.id === a.id);
+      if (r) Object.assign(r, fields);
+      else s.recipes.push({ id: a.id, ...fields, lastCooked: null });
+    },
+    msg: (a) => `receta '${a.name}'`,
+  },
+  recipeDelete: {
+    apply(s, a) { s.recipes = s.recipes.filter((r) => r.id !== a.id); },
+    msg: (a) => `borra receta '${a.name}'`,
+  },
+  recipeCooked: {
+    apply(s, a) { const r = s.recipes.find((x) => x.id === a.id); if (r) r.lastCooked = a.today; },
+    msg: (a) => `cena '${a.name}'`,
   },
   // Cambio de semana. Idempotente: si ya se hizo para esta semana, no hace nada.
   rollover: {

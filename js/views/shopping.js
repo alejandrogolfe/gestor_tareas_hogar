@@ -1,7 +1,7 @@
 // Compra: añadir con autocompletado, tarjetas rojas de lo que falta y lista de comprados.
 import * as store from '../store.js';
-import { el, toast, openSheet } from '../ui.js';
-import { suggest, findPending, today, uid } from '../logic.js';
+import { el, toast, openSheet, fillPicks } from '../ui.js';
+import { suggest, pendingKeys, findPending, today, uid } from '../logic.js';
 
 let query = '';           // lo que se está escribiendo (sobrevive a los redibujados)
 const leaving = new Set(); // ids que están haciendo la animación a verde
@@ -20,12 +20,8 @@ export default function shopping(root) {
   const list = el('ul', { class: 'suggest' });
 
   function fillSuggestions() {
-    list.replaceChildren(...suggest(store.getState(), query).map((sg) => el('li', {},
-      el('button', {
-        type: 'button',
-        onpointerdown: (e) => e.preventDefault(), // no quitar el foco al input: el teclado sigue abierto
-        onclick: () => add(sg.name),
-      }, sg.name))));
+    const st = store.getState();
+    fillPicks(list, suggest(st.catalog, query, pendingKeys(st)).map((sg) => sg.name), add);
   }
   fillSuggestions();
 

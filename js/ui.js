@@ -48,3 +48,9 @@ export function openSheet(...children) {
 export function fmtDate(ts) {
   return new Date(ts).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
+
+/** Rellena una lista de sugerencias (ul.suggest). Tocar una no quita el foco al campo: el teclado sigue abierto. */
+export function fillPicks(ul, names, onPick) {
+  ul.replaceChildren(...names.map((name) => el('li', {},
+    el('button', { type: 'button', onpointerdown: (e) => e.preventDefault(), onclick: () => onPick(name) }, name))));
+}
