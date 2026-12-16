@@ -1,6 +1,7 @@
 // "Más": historial, ajustes y cerrar sesión.
 import * as store from '../store.js';
 import { el, toast } from '../ui.js';
+import { today } from '../logic.js';
 
 export default function more(root) {
   const state = store.getState();
@@ -20,6 +21,15 @@ export default function more(root) {
     if (confirm(msg)) store.logout();
   }
 
+  function exportCopy() {
+    const blob = new Blob([JSON.stringify(store.exportData(), null, 1)], { type: 'application/json' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `casa-${today()}.json` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
   root.append(
     el('section', { class: 'card stack' },
       el('h2', {}, 'Tu cuenta'),
@@ -34,6 +44,8 @@ export default function more(root) {
     el('section', { class: 'card stack' },
       el('h2', {}, 'Datos'),
       el('button', { class: 'btn', onclick: () => store.refresh() }, 'Recargar ahora'),
+      el('button', { class: 'btn', onclick: exportCopy }, '💾 Exportar copia (JSON)'),
+      el('p', { class: 'muted small' }, 'Descarga todos los datos en un archivo. Cada cambio también queda guardado en el historial del repo de datos.'),
     ),
     el('button', { class: 'btn danger', onclick: logout }, 'Cerrar sesión'),
   );

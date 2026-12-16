@@ -18,8 +18,8 @@ App web para móvil que sirve para repartir las tareas del hogar entre 2 y 4 per
 | F1 | Base, login con token, router y sincronización | ✅ Hecha (commit `c8dcc8c`) |
 | F2 | Tareas por semana y backlog, rollover e historial | ✅ Hecha (commit `73eee1e`) |
 | F3 | Lista de la compra con autocompletado | ✅ Hecha (commit `4701a8c`) |
-| F4 | Recetas y "¿Qué cenamos?" | ✅ Hecha |
-| F5 | Notas, PWA, exportar copia y guía del README | ⏳ Pendiente ← **siguiente** |
+| F4 | Recetas y "¿Qué cenamos?" | ✅ Hecha (commit `a17f5f1`) |
+| F5 | Notas con buscador, PWA, exportar copia y guía del README | ✅ Hecha |
 
 Al terminar cada fase: commit, actualizar esta tabla y anotar qué probar desde el móvil.
 
@@ -72,18 +72,23 @@ Archivos: `js/views/recipes.js`, con las operaciones, `recommend()` y `splitMiss
 - [x] En cada propuesta: **Cenamos esto**, **🛒 A la compra** y **Otra** (la siguiente mejor que aún no haya salido). En la ficha de cada receta: **La hemos cocinado hoy**
 - [x] Tests del recomendador (pasando el aleatorio como parámetro para que sea determinista)
 
-### F5: Notas, PWA, exportar y README ⏳
-- [ ] `js/views/notes.js`: lista de notas con autor y fecha, y operaciones `noteSave` y `noteDelete`
-- [ ] `manifest.json` e `icons/` (192 y 512 px, y `apple-touch-icon`)
-- [ ] `sw.js`: cachea solo los archivos de la app, **nunca** `api.github.com`. Registrarlo en `app.js`
-- [ ] Botón **Exportar copia (JSON)** en *Más* (ya existe `store.exportData()`)
-- [ ] Guía para alguien no técnico en este README (ver abajo)
+### F5: Notas, PWA, exportar y README ✅
+- [x] `js/views/notes.js`: lista de notas con autor y fecha, y operaciones `noteSave` y `noteDelete`
+- [x] **Buscador de notas**: todas las palabras, sin mirar mayúsculas ni acentos (`searchNotes()`)
+- [x] `manifest.json` e `icons/` (192 y 512 px, y `apple-touch-icon`)
+- [x] `sw.js`: primero la red y, sin conexión, la copia guardada. Solo archivos de la app, **nunca** `api.github.com`
+- [x] Botón **Exportar copia (JSON)** en *Más*
+- [x] Guía para alguien no técnico en este README (ver abajo)
+
+### Ideas para más adelante (no hechas)
+- Cantidad en la compra (el campo `qty` existe en los datos, pero la pantalla aún no lo usa)
+- Recordatorios o notificaciones
 
 ---
 
 ## Cómo retomar el trabajo
 
-1. Lee la tabla de estado y la primera fase pendiente.
+1. Lee la tabla de estado. Las 5 fases del plan original están hechas; las mejoras nuevas, como una fase más (F6…).
 2. Estructura actual:
    ```
    index.html          página única, CSP y barra inferior
@@ -91,23 +96,83 @@ Archivos: `js/views/recipes.js`, con las operaciones, `recommend()` y `splitMiss
    js/app.js           arranque, router y rollover al abrir
    js/store.js         estado, localStorage, cola y sincronización con GitHub
    js/logic.js         lógica pura: fechas y semanas ISO, operaciones (OPS), migrate
-   js/ui.js            helpers de DOM: el(), toast, openSheet, formatos de fecha
-   js/views/*.js       una pantalla por archivo
+   js/ui.js            helpers de DOM: el(), toast, openSheet, fillPicks, formatos de fecha
+   js/views/*.js       una pantalla por archivo (tasks, history, shopping, recipes, notes, more, setup)
+   manifest.json, sw.js, icons/   PWA (instalable y abre sin conexión)
    tests/logic.test.js tests con node:test
    ```
 3. **Para añadir una funcionalidad:** crea la operación en `OPS` de `js/logic.js` (con `apply` y `msg`), llámala desde la vista con `store.dispatch('tipo', args)` y añade un test. `apply` solo puede depender de sus `args` (fechas incluidas), porque se reaplica si hay conflicto.
-4. **Probar en local:** `npx serve .` en la raíz y abrir la dirección que indique (los módulos ES no funcionan con `file://`).
-5. **Tests:** `node --test tests/logic.test.js`
-6. **Publicar:** basta con hacer push a `main`. GitHub Pages se actualiza solo en un par de minutos. Cambiar el token **no** requiere publicar de nuevo.
+4. **Archivos nuevos:** si creas un archivo de la app, añádelo a la lista `FILES` de `sw.js` para que funcione sin conexión.
+5. **Probar en local:** `npx serve .` en la raíz y abrir la dirección que indique (los módulos ES no funcionan con `file://`).
+6. **Tests:** `node --test tests/logic.test.js`
+7. **Publicar:** basta con hacer push a `main`. GitHub Pages se actualiza solo en un par de minutos. Cambiar el token **no** requiere publicar de nuevo.
 
 ---
 
-## Guía de puesta en marcha (pendiente de completar en F5)
+## Guía de puesta en marcha
 
-Pasos que se explicarán aquí, para alguien no técnico:
-- [ ] Crear la organización gratuita y el repo privado `casa-datos`
-- [ ] Activar GitHub Pages en este repo (`Settings → Pages → main / root`)
-- [ ] Crear el token fine-grained: **Resource owner = la organización**, solo el repo `casa-datos`, permiso **Contents: Read and write**, y aprobarlo en la organización si queda "pending"
-- [ ] Qué hacer si el token caduca: crear uno nuevo, *Más → Cerrar sesión* y pegarlo (no hace falta publicar de nuevo)
-- [ ] Dar acceso a otra persona (invitarla a la organización y que cree su propio token)
-- [ ] Recuperar una versión anterior de `data.json` desde el historial de Git
+Esta guía es para alguien que no ha usado nunca GitHub. Todo es gratis. Necesitas un ordenador para la preparación (unos 15 minutos); después, todo se usa desde el móvil.
+
+### 1. Crear la organización y el repo privado de datos
+La organización es un "espacio compartido" en GitHub para la familia. Los datos irán en un repo **privado** dentro de ella, que solo veréis vosotros.
+
+1. Entra en [github.com](https://github.com) con tu cuenta (o crea una con *Sign up*).
+2. Ve a <https://github.com/organizations/plan> y elige el plan **Free**.
+3. Ponle un nombre (por ejemplo `casa-apellido`), tu email y marca *My personal account*. Pulsa **Next** y, en la pantalla siguiente, **Complete setup** (puedes saltarte las invitaciones).
+4. Dentro de la organización, pulsa **Repositories → New repository**.
+5. Nombre: `casa-datos`. Marca **Private**. Pulsa **Create repository**. No hace falta añadir nada: la app crea el archivo `data.json` la primera vez que guarda algo.
+
+### 2. Publicar la app con GitHub Pages
+1. Entra en el repo de **código** (este, el público) → **Settings** → **Pages** (menú de la izquierda).
+2. En *Source* elige **Deploy from a branch**. En *Branch* elige **main** y **/ (root)**. Pulsa **Save**.
+3. Espera 1 o 2 minutos y recarga la página: arriba aparecerá la dirección de la app, del tipo `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`. Esa es la dirección que abriréis en el móvil.
+
+### 3. Crear tu token (la "llave" de la app)
+El token permite a la app leer y guardar `data.json`, y nada más. Cada persona crea el suyo.
+
+1. Ve a <https://github.com/settings/personal-access-tokens/new>.
+2. Rellena:
+   - **Token name:** por ejemplo `casa-movil`.
+   - **Resource owner:** elige **la organización**, no tu usuario. *Si se queda tu usuario, el token no verá el repo de datos.*
+   - **Expiration:** la fecha más lejana que te deje (o *No expiration* si aparece).
+   - **Repository access:** *Only select repositories* → marca **casa-datos**.
+   - **Permissions → Repository permissions → Contents:** **Read and write**.
+3. Pulsa **Generate token** y **copia el token** (empieza por `github_pat_`). GitHub no te lo volverá a enseñar: si lo pierdes, crea otro.
+4. Si junto al token pone **pending** (pendiente), hay que aprobarlo: quien sea dueño de la organización entra en la organización → **Settings** → **Personal access tokens** → **Pending requests** y lo aprueba.
+
+### 4. Abrir la app en el móvil
+1. Abre la dirección del paso 2 en el navegador del móvil.
+2. En *Repositorio de datos* escribe `NOMBRE-ORGANIZACION/casa-datos`. En *Token* pega el token del paso 3.
+3. Para tenerla como una app más:
+   - **Android (Chrome):** menú **⋮** → **Añadir a pantalla de inicio** (o **Instalar app**).
+   - **iPhone (Safari):** botón **Compartir** → **Añadir a pantalla de inicio**.
+
+El token se guarda solo en ese móvil. *Más → Cerrar sesión* lo borra.
+
+### 5. Dar acceso a otra persona
+1. La otra persona necesita una cuenta de GitHub (gratis).
+2. En la organización: **People** → **Invite member** → escribe su usuario o email → rol **Member** → envía la invitación. Tiene que aceptarla desde el email o desde github.com.
+3. En el repo **casa-datos**: **Settings** → **Collaborators and teams** → **Add people** → elige a esa persona con el rol **Write**.
+4. Esa persona crea **su propio** token (paso 3) y abre la app (paso 4). Si su token queda *pending*, apruébalo tú.
+
+### Si el token caduca
+La app dirá *"El token no es válido o ha caducado"*. Crea uno nuevo (paso 3). En la app ve a **Más → Cerrar sesión** y vuelve a entrar pegando el nuevo. **No** hace falta tocar el código ni publicar nada: tus datos siguen en `casa-datos`.
+
+### Copias de seguridad y recuperar una versión anterior
+Cada cambio que hacéis en la app es un "commit" en el repo `casa-datos`, con un mensaje que dice quién hizo qué (por ejemplo `ana: hecho 'Fregar baño'`). Así que GitHub guarda automáticamente todas las versiones de los datos.
+
+Además, en **Más → Exportar copia (JSON)** puedes descargar todos los datos en un archivo cuando quieras.
+
+**Para volver a una versión anterior** (por ejemplo, si alguien borró algo por error):
+1. En github.com abre el repo **casa-datos** y pulsa en el archivo **data.json**.
+2. Pulsa **History** (arriba a la derecha). Verás la lista de cambios con su fecha y mensaje.
+3. Busca el último cambio **bueno** (justo antes del error) y pulsa en su título.
+4. En la página del cambio, en el archivo `data.json`, pulsa **⋯ → View file**. Estás viendo los datos tal como estaban entonces.
+5. Pulsa el botón **Copy raw file** (icono de copiar) para copiar todo el contenido.
+6. Vuelve al `data.json` actual (pestaña **Code** → `data.json`), pulsa el **lápiz** (*Edit this file*), selecciona todo, borra y pega lo copiado.
+7. Pulsa **Commit changes…** y confirma.
+8. En la app, pulsa **Más → Recargar ahora** (o espera un minuto). Los demás móviles se actualizan solos.
+
+Para restaurar desde una copia exportada, haz lo mismo, pero en el paso 6 pega el contenido del archivo `.json` descargado.
+
+> Ojo: al volver atrás se pierde lo que se cambió después de esa versión (aunque sigue en el historial, por si lo necesitas).

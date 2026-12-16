@@ -1,21 +1,19 @@
 // Arranque, router por hash y barra de navegación.
 import * as store from './store.js';
-import { el } from './ui.js';
 import { isoWeek, today, needsRollover } from './logic.js';
 import setup from './views/setup.js';
 import tasks from './views/tasks.js';
 import history from './views/history.js';
 import shopping from './views/shopping.js';
 import recipes from './views/recipes.js';
+import notes from './views/notes.js';
 import more from './views/more.js';
-
-const soon = (root) => root.append(el('p', { class: 'empty' }, 'Disponible en la próxima versión.'));
 
 const ROUTES = {
   tareas: { title: 'Tareas', view: tasks },
   compra: { title: 'Compra', view: shopping },
   recetas: { title: 'Recetas', view: recipes },
-  notas: { title: 'Notas', view: soon },
+  notas: { title: 'Notas', view: notes },
   mas: { title: 'Más', view: more },
   historial: { title: 'Historial', view: history, nav: 'mas' },
 };
@@ -98,3 +96,6 @@ store.onChange((kind) => {
 render();
 renderStatus();
 if (store.isConfigured()) boot(); // si no, arranca tras la pantalla Configurar
+
+// PWA: permite "Añadir a pantalla de inicio" y abrir la app sin conexión.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));

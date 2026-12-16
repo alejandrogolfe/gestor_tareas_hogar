@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isoWeek, weekMonday, addWeeks, addDays, daysBetween, normalize,
-  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest, pendingKeys, splitMissing, recommend,
+  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest, pendingKeys, splitMissing, recommend, searchNotes,
 } from '../js/logic.js';
 
 test('isoWeek: semanas ISO, incluidos cambios de año', () => {
@@ -225,4 +225,28 @@ test('recommend: solo cenas, prioriza lo que más tiempo lleva sin hacerse y res
   let i = 0;
   const rand = () => [0, 0, 0, 0.99][i++]; // máximo azar a 'hace5' (5 + 9,9 días)
   assert.deepEqual(ids(recommend(recipes, '2026-12-15', { rand })), ['nunca', 'hace20', 'hace5']);
+});
+
+// ---------- Notas ----------
+test('notas: alta conserva autor, edición actualiza fecha, y borrado', () => {
+  const s = emptyState();
+  applyOp(s, op('noteSave', { id: 'n1', text: 'Wifi: casa1234' }, 'ana', '2026-12-01T10:00:00.000Z'));
+  applyOp(s, op('noteSave', { id: 'n1', text: 'Wifi: casa5678' }, 'bea', '2026-12-05T10:00:00.000Z'));
+  assert.deepEqual(s.notes, [{ id: 'n1', text: 'Wifi: casa5678', author: 'ana', updatedAt: '2026-12-05T10:00:00.000Z' }]);
+  applyOp(s, op('noteDelete', { id: 'n1' }));
+  assert.deepEqual(s.notes, []);
+});
+
+test('searchNotes: todas las palabras, sin mirar mayúsculas ni acentos, recientes primero', () => {
+  const notes = [
+    { id: 'a', text: 'Teléfono del fontanero: 600 000 000', updatedAt: '2026-12-01' },
+    { id: 'b', text: 'Revisión de la CALDERA en marzo', updatedAt: '2026-12-10' },
+    { id: 'c', text: 'Fontanero dijo: cambiar la caldera', updatedAt: '2026-12-05' },
+  ];
+  const ids = (q) => searchNotes(notes, q).map((n) => n.id);
+  assert.deepEqual(ids(''), ['b', 'c', 'a']);
+  assert.deepEqual(ids('caldera'), ['b', 'c']);
+  assert.deepEqual(ids('  FONTANERO   caldera '), ['c']);
+  assert.deepEqual(ids('telefono'), ['a']);
+  assert.deepEqual(ids('piscina'), []);
 });

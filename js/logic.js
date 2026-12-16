@@ -159,6 +159,15 @@ export function recommend(recipes, today, { n = 3, exclude = [], rand = Math.ran
     .map((x) => x.r);
 }
 
+// ---------- Notas ----------
+/** Notas que contienen todas las palabras buscadas (sin mirar mayúsculas ni acentos), más recientes primero. */
+export function searchNotes(notes, text) {
+  const words = normalize(text).split(' ').filter(Boolean);
+  return notes
+    .filter((n) => { const t = normalize(n.text); return words.every((w) => t.includes(w)); })
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 // ---------- Operaciones ----------
 // Cada cambio es un objeto {id, type, args, user, ts}. Se guarda en la cola (localStorage) y se
 // reaplica sobre el remoto si hay conflicto, así que `apply` debe depender solo de sus datos.
@@ -273,6 +282,19 @@ export const OPS = {
   recipeCooked: {
     apply(s, a) { const r = s.recipes.find((x) => x.id === a.id); if (r) r.lastCooked = a.today; },
     msg: (a) => `cena '${a.name}'`,
+  },
+  // Alta o edición. El autor es quien la creó; updatedAt cambia en cada edición.
+  noteSave: {
+    apply(s, a, op) {
+      const n = s.notes.find((x) => x.id === a.id);
+      if (n) Object.assign(n, { text: a.text, updatedAt: op.ts });
+      else s.notes.push({ id: a.id, text: a.text, author: op.user, updatedAt: op.ts });
+    },
+    msg: (a) => `nota '${a.text.split('\n')[0].slice(0, 30)}'`,
+  },
+  noteDelete: {
+    apply(s, a) { s.notes = s.notes.filter((n) => n.id !== a.id); },
+    msg: () => 'borra una nota',
   },
   // Cambio de semana. Idempotente: si ya se hizo para esta semana, no hace nada.
   rollover: {
