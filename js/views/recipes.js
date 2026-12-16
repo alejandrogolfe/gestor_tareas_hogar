@@ -10,7 +10,7 @@ export default function recipes(root) {
 
   root.append(
     el('button', { class: 'btn primary big', disabled: !dinners, onclick: dinnerSheet }, '🍽️ ¿Qué cenamos?'),
-    !dinners && el('p', { class: 'muted small center' }, 'Marca alguna receta como "Es cena" para que te proponga cenas.'),
+    dinners ? '' : el('p', { class: 'muted small center' }, 'Marca alguna receta como "Es cena" para que te proponga cenas.'),
     list.length
       ? el('ul', { class: 'plain' }, list.map((r) => el('li', {},
         el('button', { class: 'recipe-row', onclick: () => recipeSheet(r) },

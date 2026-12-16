@@ -39,19 +39,23 @@ export default function shopping(root) {
       el('div', { class: 'row' }, input, el('button', { class: 'btn primary', type: 'submit' }, 'Añadir')),
       list,
     ),
-    pending.length
-      ? el('div', { class: 'shop-grid' }, pending.map(card))
-      : el('p', { class: 'empty' }, 'No falta nada. 🎉'),
-    bought.length > 0 && el('section', { class: 'stack bought' },
+    el('section', { class: 'stack' },
+      el('h2', {}, `Pendiente (${pending.length})`),
+      pending.length
+        ? el('div', { class: 'shop-grid' }, pending.map(card))
+        : el('p', { class: 'empty' }, 'No falta nada. 🎉'),
+    ),
+    el('section', { class: 'stack' },
       el('div', { class: 'row between' },
         el('h2', {}, `Comprados (${bought.length})`),
-        el('button', { class: 'btn', onclick: () => store.dispatch('shopClear') }, 'Vaciar'),
+        bought.length > 0 && el('button', { class: 'btn', onclick: () => store.dispatch('shopClear') }, 'Vaciar'),
       ),
-      el('ul', { class: 'plain' }, bought.map((i) => el('li', {},
-        el('button', {
+      bought.length
+        ? el('div', { class: 'bought-grid' }, bought.map((i) => el('button', {
           class: 'bought-item', 'aria-label': `${i.name}: devolver a pendientes`,
           onclick: () => store.dispatch('shopSet', { id: i.id, name: i.name, bought: false }),
-        }, `✓ ${i.name}`)))),
+        }, i.name)))
+        : el('p', { class: 'muted small' }, 'Toca un producto pendiente cuando lo compres y pasará aquí.'),
     ),
     el('button', { class: 'btn link-plain', onclick: catalogSheet }, 'Editar sugerencias'),
   );

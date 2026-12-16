@@ -21,7 +21,7 @@ export default function notes(root) {
   fill();
 
   root.append(
-    s.notes.length > 0 && el('div', { class: 'stack' },
+    s.notes.length === 0 ? '' : el('div', { class: 'stack' },
       el('label', { for: 'notes-search', class: 'sr-only' }, 'Buscar en las notas'),
       el('input', {
         id: 'notes-search', type: 'search', value: query, placeholder: '🔍 Buscar en las notas',

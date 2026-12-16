@@ -354,19 +354,18 @@ main { padding-bottom: 88px; } /* hueco para el botón flotante */
   transition: background-color .4s, transform .4s;
 }
 .shop-card.got { background: #2e7d32; transform: scale(.9); }
-.bought { opacity: .75; }
-.bought ul { gap: 4px; }
+.bought-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .bought-item {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: 52px;
+  padding: 6px 8px;
   border: 0;
   border-radius: 10px;
-  background: var(--card);
-  color: var(--muted);
+  background: #2e7d32;
+  color: #fff;
   font: inherit;
-  text-align: left;
-  text-decoration: line-through;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 .link-plain { background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; }
 .catalog li { padding: 2px 0 2px 4px; border-bottom: 1px solid var(--line); }
