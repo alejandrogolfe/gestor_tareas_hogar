@@ -105,6 +105,27 @@ function prune(s, today) {
   s.tasks = s.tasks.filter((t) => t.status === 'pendiente' || (t.closedAt || '').slice(0, 10) >= cutoff);
 }
 
+// ---------- Compra ----------
+/** Producto pendiente con ese nombre (sin mirar mayúsculas ni acentos), si lo hay. */
+export const findPending = (s, name) =>
+  s.shopping.find((i) => i.status === 'falta' && normalize(i.name) === normalize(name));
+
+/**
+ * Sugerencias del catálogo para lo que se está escribiendo: primero las que empiezan por el texto,
+ * luego por más usadas y más recientes. No sugiere lo que ya está pendiente.
+ */
+export function suggest(s, text, limit = 6) {
+  const q = normalize(text);
+  if (!q) return [];
+  const pending = new Set(s.shopping.filter((i) => i.status === 'falta').map((i) => normalize(i.name)));
+  return Object.entries(s.catalog)
+    .filter(([key]) => key.includes(q) && !pending.has(key))
+    .sort(([ka, a], [kb, b]) =>
+      kb.startsWith(q) - ka.startsWith(q) || b.uses - a.uses || (b.last || '').localeCompare(a.last || ''))
+    .slice(0, limit)
+    .map(([key, c]) => ({ key, name: c.name || key }));
+}
+
 // ---------- Operaciones ----------
 // Cada cambio es un objeto {id, type, args, user, ts}. Se guarda en la cola (localStorage) y se
 // reaplica sobre el remoto si hay conflicto, así que `apply` debe depender solo de sus datos.
@@ -167,6 +188,40 @@ export const OPS = {
       log(s, op, 'borrada', t);
     },
     msg: (a) => `borrado '${a.title}'`,
+  },
+  // items: [{id, name}]. Lo que ya está pendiente se ignora; lo comprado vuelve a pendiente.
+  shopAdd: {
+    apply(s, a, op) {
+      for (const { id, name } of a.items) {
+        const key = normalize(name);
+        if (!key) continue;
+        const c = s.catalog[key];
+        s.catalog[key] = { name: c?.name || name.trim(), uses: (c?.uses || 0) + 1, last: a.today };
+        if (findPending(s, name)) continue;
+        s.shopping = s.shopping.filter((i) => normalize(i.name) !== key); // quita el comprado, si estaba
+        s.shopping.push({ id, name: name.trim(), qty: '', status: 'falta', addedBy: op.user, boughtBy: null, boughtAt: null });
+      }
+    },
+    msg: (a) => `compra + ${a.items.map((i) => i.name).join(', ')}`,
+  },
+  // Marca un producto como comprado (bought = true) o lo devuelve a pendiente.
+  shopSet: {
+    apply(s, a, op) {
+      const i = s.shopping.find((x) => x.id === a.id);
+      if (!i) return;
+      Object.assign(i, a.bought
+        ? { status: 'comprado', boughtBy: op.user, boughtAt: op.ts }
+        : { status: 'falta', boughtBy: null, boughtAt: null });
+    },
+    msg: (a) => `${a.bought ? 'comprado' : 'falta'} '${a.name}'`,
+  },
+  shopClear: {
+    apply(s) { s.shopping = s.shopping.filter((i) => i.status === 'falta'); },
+    msg: () => 'vacía comprados',
+  },
+  catalogRemove: {
+    apply(s, a) { delete s.catalog[a.key]; },
+    msg: (a) => `olvida '${a.key}'`,
   },
   // Cambio de semana. Idempotente: si ya se hizo para esta semana, no hace nada.
   rollover: {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isoWeek, weekMonday, addWeeks, addDays, daysBetween, normalize,
-  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts,
+  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest,
 } from '../js/logic.js';
 
 test('isoWeek: semanas ISO, incluidos cambios de año', () => {
@@ -141,4 +141,50 @@ test('sortTasks por urgencia y doneCounts por persona', () => {
     { action: 'hecha', user: 'luis', week: '2026-W51' },
   ];
   assert.deepEqual(doneCounts(h, '2026-W48'), { ana: 1, luis: 1 });
+});
+
+// ---------- Compra ----------
+const add = (s, ...names) => applyOp(s, op('shopAdd', {
+  items: names.map((name) => ({ id: `i${++n}`, name })), today: '2026-12-15',
+}));
+
+test('compra: sin duplicados aunque cambien mayúsculas o acentos', () => {
+  const s = emptyState();
+  add(s, 'Plátanos', 'leche');
+  add(s, 'platanos ', 'LECHE');
+  assert.deepEqual(s.shopping.map((i) => i.name), ['Plátanos', 'leche']);
+  assert.deepEqual(Object.keys(s.catalog), ['platanos', 'leche']);
+  assert.equal(s.catalog.platanos.uses, 2);
+  assert.equal(s.catalog.platanos.name, 'Plátanos'); // conserva cómo se escribió la primera vez
+});
+
+test('compra: comprar, volver a añadir lo comprado y vaciar comprados', () => {
+  const s = emptyState();
+  add(s, 'Pan', 'Leche');
+  const pan = s.shopping[0];
+  applyOp(s, op('shopSet', { id: pan.id, name: 'Pan', bought: true }, 'bea'));
+  assert.equal(pan.status, 'comprado');
+  assert.equal(pan.boughtBy, 'bea');
+  add(s, 'pan'); // vuelve a faltar: no se duplica
+  assert.equal(s.shopping.filter((i) => normalize(i.name) === 'pan').length, 1);
+  assert.equal(s.shopping.find((i) => normalize(i.name) === 'pan').status, 'falta');
+  applyOp(s, op('shopSet', { id: s.shopping[0].id, name: 'Leche', bought: true }));
+  applyOp(s, op('shopClear', {}));
+  assert.deepEqual(s.shopping.map((i) => i.name), ['pan']);
+});
+
+test('suggest: empieza-por primero, luego más usados; oculta los pendientes', () => {
+  const s = emptyState();
+  s.catalog = {
+    'leche': { name: 'Leche', uses: 2, last: '2026-12-01' },
+    'leche de avena': { name: 'Leche de avena', uses: 9, last: '2026-12-10' },
+    'mantequilla de leche': { name: 'Mantequilla de leche', uses: 20, last: '2026-12-10' },
+    'pan': { name: 'Pan', uses: 50, last: '2026-12-10' },
+  };
+  assert.deepEqual(suggest(s, 'LÉCHE').map((x) => x.name), ['Leche de avena', 'Leche', 'Mantequilla de leche']);
+  add(s, 'leche de avena');
+  assert.deepEqual(suggest(s, 'lec').map((x) => x.name), ['Leche', 'Mantequilla de leche']);
+  assert.deepEqual(suggest(s, '  '), []);
+  applyOp(s, op('catalogRemove', { key: 'leche' }));
+  assert.deepEqual(suggest(s, 'lec').map((x) => x.name), ['Mantequilla de leche']);
 });

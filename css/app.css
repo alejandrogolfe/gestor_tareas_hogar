@@ -321,3 +321,52 @@ dialog.sheet::backdrop { background: #0007; }
   border: 1px solid var(--line);
 }
 main { padding-bottom: 88px; } /* hueco para el botón flotante */
+
+/* ---------- Compra ---------- */
+.row.between { justify-content: space-between; }
+.shop-add { display: grid; gap: 6px; }
+.suggest { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.suggest:empty { display: none; }
+.suggest button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.shop-card {
+  aspect-ratio: 1;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: #c62828;
+  color: #fff;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  transition: background-color .4s, transform .4s;
+}
+.shop-card.got { background: #2e7d32; transform: scale(.9); }
+.bought { opacity: .75; }
+.bought ul { gap: 4px; }
+.bought-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  text-decoration: line-through;
+}
+.link-plain { background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; }
+.catalog li { padding: 2px 0 2px 4px; border-bottom: 1px solid var(--line); }

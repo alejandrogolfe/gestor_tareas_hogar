@@ -17,8 +17,8 @@ App web para móvil que sirve para repartir las tareas del hogar entre 2 y 4 per
 |------|-----------|--------|
 | F1 | Base, login con token, router y sincronización | ✅ Hecha (commit `c8dcc8c`) |
 | F2 | Tareas por semana y backlog, rollover e historial | ✅ Hecha (commit `73eee1e`) |
-| F3 | Lista de la compra con autocompletado | ⏳ Pendiente ← **siguiente** |
-| F4 | Recetas y "¿Qué cenamos?" | ⏳ Pendiente |
+| F3 | Lista de la compra con autocompletado | ✅ Hecha |
+| F4 | Recetas y "¿Qué cenamos?" | ⏳ Pendiente ← **siguiente** |
 | F5 | Notas, PWA, exportar copia y guía del README | ⏳ Pendiente |
 
 Al terminar cada fase: commit, actualizar esta tabla y anotar qué probar desde el móvil.
@@ -50,18 +50,18 @@ Al terminar cada fase: commit, actualizar esta tabla y anotar qué probar desde 
 - [x] Pantalla **Historial** (en *Más*): lista, filtro por persona y hechas por persona en las últimas 4 semanas
 - [x] Tests de `logic.js`: semana ISO, rollover (también idempotencia), `nextDue`, ordenación y conteos
 
-### F3: Compra ⏳
-Archivos: `js/views/shopping.js` (nuevo), con las operaciones en `js/logic.js` y la ruta en `js/app.js`, que ahora muestra "Disponible en la próxima versión".
-- [ ] Operaciones en `logic.js`: `shopAdd`, `shopToggle` (falta ↔ comprado), `shopClear` (vaciar comprados), `catalogRemove`
-- [ ] Función pura de sugerencias: filtrar `catalog` por prefijo o subcadena normalizada (`normalize`) y ordenar por `uses` y `last`
-- [ ] Sin duplicados: si ya está pendiente (comparando con `normalize`), no se añade otra vez
-- [ ] Cada producto añadido crea o actualiza su entrada en `catalog` (`uses++`, `last = hoy`)
-- [ ] Input arriba con **lista de sugerencias propia** bajo el input (sin `<datalist>`)
-- [ ] Pendientes como **tarjetas cuadradas rojas** en una cuadrícula de 2-3 columnas, con texto grande
-- [ ] Al pulsar: transición a **verde** (unos 400 ms, color y escala con CSS) y después pasa a **Comprados** (lista compacta y atenuada). Pulsar un comprado lo devuelve
-- [ ] Botón **Vaciar comprados**
-- [ ] Borrar productos del catálogo (modo "editar" con un botón ✕ en cada sugerencia)
-- [ ] Tests: deduplicación del catálogo y orden de las sugerencias
+### F3: Compra ✅
+Archivos: `js/views/shopping.js`, con las operaciones y `suggest()` en `js/logic.js`.
+- [x] Operaciones en `logic.js`: `shopAdd` (lista de productos), `shopSet` (comprado o pendiente), `shopClear` (vaciar comprados), `catalogRemove`
+- [x] Función pura de sugerencias: filtrar `catalog` por prefijo o subcadena normalizada (`normalize`) y ordenar por `uses` y `last`
+- [x] Sin duplicados: si ya está pendiente (comparando con `normalize`), no se añade; si estaba comprado, vuelve a pendiente
+- [x] Cada producto añadido crea o actualiza su entrada en `catalog` (`uses++`, `last = hoy`)
+- [x] Input arriba con **lista de sugerencias propia** bajo el input (sin `<datalist>`)
+- [x] Pendientes como **tarjetas cuadradas rojas** en una cuadrícula de 2-3 columnas, con texto grande
+- [x] Al pulsar: transición a **verde** (unos 400 ms, color y escala con CSS) y después pasa a **Comprados** (lista compacta y atenuada). Pulsar un comprado lo devuelve
+- [x] Botón **Vaciar comprados**
+- [x] Borrar productos del catálogo: botón **Editar sugerencias** al final de la pantalla
+- [x] Tests: deduplicación del catálogo y orden de las sugerencias
 
 ### F4: Recetas y cenas ⏳
 Archivos: `js/views/recipes.js` (nuevo), operaciones y recomendador en `js/logic.js`.
@@ -96,7 +96,7 @@ Archivos: `js/views/recipes.js` (nuevo), operaciones y recomendador en `js/logic
    tests/logic.test.js tests con node:test
    ```
 3. **Para añadir una funcionalidad:** crea la operación en `OPS` de `js/logic.js` (con `apply` y `msg`), llámala desde la vista con `store.dispatch('tipo', args)` y añade un test. `apply` solo puede depender de sus `args` (fechas incluidas), porque se reaplica si hay conflicto.
-4. **Probar en local:** `python -m http.server 8000` en la raíz y abrir `http://localhost:8000` (los módulos ES no funcionan con `file://`).
+4. **Probar en local:** `npx serve .` en la raíz y abrir la dirección que indique (los módulos ES no funcionan con `file://`).
 5. **Tests:** `node --test tests/logic.test.js`
 6. **Publicar:** basta con hacer push a `main`. GitHub Pages se actualiza solo en un par de minutos. Cambiar el token **no** requiere publicar de nuevo.
 
