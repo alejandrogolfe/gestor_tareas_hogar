@@ -6,7 +6,7 @@ const FILES = [
   './', 'index.html', 'manifest.json', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/logic.js', 'js/ui.js',
   'js/views/setup.js', 'js/views/tasks.js', 'js/views/history.js', 'js/views/shopping.js',
-  'js/views/recipes.js', 'js/views/notes.js', 'js/views/more.js',
+  'js/views/recipes.js', 'js/views/notes.js', 'js/views/more.js', 'js/views/purchases.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

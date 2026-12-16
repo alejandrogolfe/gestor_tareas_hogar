@@ -7,6 +7,7 @@ import history from './views/history.js';
 import shopping from './views/shopping.js';
 import recipes from './views/recipes.js';
 import notes from './views/notes.js';
+import purchases from './views/purchases.js';
 import more from './views/more.js';
 
 const ROUTES = {
@@ -16,6 +17,7 @@ const ROUTES = {
   notas: { title: 'Notas', view: notes },
   mas: { title: 'Más', view: more },
   historial: { title: 'Historial', view: history, nav: 'mas' },
+  compras: { title: 'Historial de compras', view: purchases, nav: 'compra' },
 };
 
 const STATUS = {

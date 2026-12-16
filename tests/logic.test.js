@@ -250,3 +250,20 @@ test('searchNotes: todas las palabras, sin mirar mayúsculas ni acentos, recient
   assert.deepEqual(ids('telefono'), ['a']);
   assert.deepEqual(ids('piscina'), []);
 });
+
+test('registrar compra: guarda lo comprado, deja lo pendiente y no repite', () => {
+  const s = emptyState();
+  add(s, 'Pan', 'Leche', 'Huevos');
+  applyOp(s, op('shopSet', { id: s.shopping[0].id, name: 'Pan', bought: true }));
+  applyOp(s, op('shopSet', { id: s.shopping[1].id, name: 'Leche', bought: true }));
+  applyOp(s, op('shopRegister', { id: 'p1', count: 2 }, 'bea', '2026-12-16T18:00:00.000Z'));
+  assert.deepEqual(s.purchases, [{ id: 'p1', ts: '2026-12-16T18:00:00.000Z', user: 'bea', items: ['Pan', 'Leche'] }]);
+  assert.deepEqual(s.shopping.map((i) => i.name), ['Huevos']);
+  applyOp(s, op('shopRegister', { id: 'p2', count: 2 })); // otra persona a la vez: ya no hay comprados
+  assert.equal(s.purchases.length, 1);
+  assert.equal(commitMessage([op('shopRegister', { id: 'p3', count: 2 }, 'ana')]), 'ana: registra compra (2 productos)');
+});
+
+test('migrate añade purchases a datos antiguos', () => {
+  assert.deepEqual(migrate({ version: 1, shopping: [] }).purchases, []);
+});

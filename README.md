@@ -19,7 +19,8 @@ App web para móvil que sirve para repartir las tareas del hogar entre 2 y 4 per
 | F2 | Tareas por semana y backlog, rollover e historial | ✅ Hecha (commit `73eee1e`) |
 | F3 | Lista de la compra con autocompletado | ✅ Hecha (commit `4701a8c`) |
 | F4 | Recetas y "¿Qué cenamos?" | ✅ Hecha (commit `a17f5f1`) |
-| F5 | Notas con buscador, PWA, exportar copia y guía del README | ✅ Hecha |
+| F5 | Notas con buscador, PWA, exportar copia y guía del README | ✅ Hecha (commit `7912ce7`) |
+| F6 | Registrar compra e historial de compras | ✅ Hecha |
 
 Al terminar cada fase: commit, actualizar esta tabla y anotar qué probar desde el móvil.
 
@@ -79,6 +80,13 @@ Archivos: `js/views/recipes.js`, con las operaciones, `recommend()` y `splitMiss
 - [x] `sw.js`: primero la red y, sin conexión, la copia guardada. Solo archivos de la app, **nunca** `api.github.com`
 - [x] Botón **Exportar copia (JSON)** en *Más*
 - [x] Guía para alguien no técnico en este README (ver abajo)
+
+### F6: Registrar compra e historial ✅
+Archivos: `js/views/purchases.js` (ruta `#/compras`), y la operación `shopRegister` y el campo `purchases` en `js/logic.js`.
+- [x] Botón **🧾 Registrar compra** en *Comprados* (sustituye a "Vaciar"): guarda `{id, ts, user, items}` en `purchases` y quita los comprados de la lista
+- [x] Si dos personas registran a la vez, la segunda no hace nada (ya no quedan comprados)
+- [x] Pantalla **Historial de compras** (enlace al final de *Compra*): fecha, quién y qué productos, más recientes primero
+- [x] Las compras de hace más de un año se borran con la limpieza semanal (siguen en el historial de Git)
 
 ### Ideas para más adelante (no hechas)
 - Cantidad en la compra (el campo `qty` existe en los datos, pero la pantalla aún no lo usa)

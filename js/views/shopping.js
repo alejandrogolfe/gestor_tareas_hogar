@@ -48,7 +48,7 @@ export default function shopping(root) {
     el('section', { class: 'stack' },
       el('div', { class: 'row between' },
         el('h2', {}, `Comprados (${bought.length})`),
-        bought.length > 0 && el('button', { class: 'btn', onclick: () => store.dispatch('shopClear') }, 'Vaciar'),
+        bought.length > 0 && el('button', { class: 'btn primary', onclick: () => register(bought.length) }, '🧾 Registrar compra'),
       ),
       bought.length
         ? el('div', { class: 'bought-grid' }, bought.map((i) => el('button', {
@@ -57,8 +57,16 @@ export default function shopping(root) {
         }, i.name)))
         : el('p', { class: 'muted small' }, 'Toca un producto pendiente cuando lo compres y pasará aquí.'),
     ),
-    el('button', { class: 'btn link-plain', onclick: catalogSheet }, 'Editar sugerencias'),
+    el('div', { class: 'row between' },
+      el('a', { class: 'btn link', href: '#/compras' }, '📜 Historial de compras'),
+      el('button', { class: 'btn link-plain', onclick: catalogSheet }, 'Editar sugerencias'),
+    ),
   );
+}
+
+function register(count) {
+  store.dispatch('shopRegister', { id: uid(), count });
+  toast(`Compra registrada: ${count} producto${count === 1 ? '' : 's'}`);
 }
 
 /** Tarjeta roja: al pulsarla se pone verde y, tras la animación, pasa a comprados. */

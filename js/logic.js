@@ -44,6 +44,7 @@ export function emptyState() {
   return {
     version: VERSION, members: {}, tasks: [], history: [], shopping: [],
     catalog: {}, recipes: [], notes: [], lastRollover: null,
+    purchases: [], // compras registradas: [{id, ts, user, items: ['Leche', ...]}]
     opIds: [], // ids de las últimas operaciones aplicadas, para no aplicar dos veces la misma
   };
 }
@@ -102,6 +103,7 @@ function closeTask(s, a, op, action) {
 function prune(s, today) {
   const cutoff = addDays(today, -365);
   s.history = s.history.filter((h) => h.ts.slice(0, 10) >= cutoff);
+  s.purchases = s.purchases.filter((p) => p.ts.slice(0, 10) >= cutoff);
   s.tasks = s.tasks.filter((t) => t.status === 'pendiente' || (t.closedAt || '').slice(0, 10) >= cutoff);
 }
 
@@ -260,6 +262,16 @@ export const OPS = {
   shopClear: {
     apply(s) { s.shopping = s.shopping.filter((i) => i.status === 'falta'); },
     msg: () => 'vacía comprados',
+  },
+  // Guarda lo comprado como una compra en el historial y lo quita de la lista.
+  shopRegister: {
+    apply(s, a, op) {
+      const bought = s.shopping.filter((i) => i.status === 'comprado');
+      if (!bought.length) return; // otra persona ya la registró
+      s.purchases.push({ id: a.id, ts: op.ts, user: op.user, items: bought.map((i) => i.name) });
+      s.shopping = s.shopping.filter((i) => i.status === 'falta');
+    },
+    msg: (a) => `registra compra (${a.count} productos)`,
   },
   catalogRemove: {
     apply(s, a) { delete s.catalog[a.key]; },
