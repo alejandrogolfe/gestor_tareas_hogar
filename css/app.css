@@ -324,181 +324,48 @@ main { padding-bottom: 88px; } /* hueco para el botón flotante */
 
 /* ---------- Compra ---------- */
 .row.between { justify-content: space-between; }
-.shop-add { display: grid; gap: 8px; }
-
-/* Resumen arriba: cuánto falta y cuánto hay en el carro */
-.shop-summary {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.shop-summary div {
-  display: grid;
-  padding: 12px 16px;
-  border-radius: var(--radius);
-  background: var(--card);
-  border: 1px solid var(--line);
-}
-.shop-summary strong { font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.shop-summary span { color: var(--muted); font-size: .85rem; }
-.shop-summary div:first-child strong { color: var(--accent); }
-
-/* Campo para añadir, con el botón + dentro */
-.shop-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 4px 4px 6px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 0 1px 2px #0000000d;
-}
-.shop-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
-.shop-field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 8px 10px; }
-.shop-field input:focus { outline: none; }
-.shop-plus {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 1.6rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.shop-plus:active { transform: scale(.94); }
-
-.suggest { list-style: none; margin: 0; padding: 4px; display: grid; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.shop-add { display: grid; gap: 6px; }
+.suggest { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .suggest:empty { display: none; }
 .suggest button {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.shop-card {
+  aspect-ratio: 1;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: #c62828;
+  color: #fff;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  transition: background-color .4s, transform .4s;
+}
+.shop-card.got { background: #2e7d32; transform: scale(.9); }
+.bought-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.bought-item {
+  min-height: 52px;
+  padding: 6px 8px;
   border: 0;
   border-radius: 10px;
-  background: none;
-  color: inherit;
+  background: #2e7d32;
+  color: #fff;
   font: inherit;
-  text-align: left;
-}
-.suggest button:hover, .suggest button:focus-visible { background: var(--bg); }
-
-/* Frecuentes: chips para añadir de un toque */
-.quick { display: grid; gap: 6px; }
-.quick-label { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.quick-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-.quick-chips::-webkit-scrollbar { display: none; }
-.chip.add { min-height: 38px; background: var(--card); }
-
-.section-title { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
-
-/* Lista con casillas */
-.shop-list {
-  gap: 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.shop-row {
-  display: flex;
-  align-items: center;
-  border-top: 1px solid var(--line);
-  max-height: 80px;
-  overflow: hidden;
-  transition: opacity .3s .15s, max-height .3s .15s;
-}
-.shop-row:first-child { border-top: 0; }
-.shop-check {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 56px;
-  padding: 8px 14px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 1.1rem;
-  text-align: left;
-  cursor: pointer;
-}
-.shop-check .name { overflow-wrap: anywhere; transition: color .2s; }
-.box {
-  flex: none;
-  position: relative;
-  width: 26px;
-  height: 26px;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  transition: background-color .2s, border-color .2s, transform .2s;
-}
-.box::after {
-  content: "";
-  position: absolute;
-  left: 7px;
-  top: 3px;
-  width: 6px;
-  height: 12px;
-  border: solid var(--accent-text);
-  border-width: 0 2.5px 2.5px 0;
-  transform: rotate(45deg) scale(0);
-  transition: transform .2s;
-}
-.shop-check:active .box { transform: scale(.9); }
-.shop-row.checking .box, .shop-row.done .box { background: var(--accent); border-color: var(--accent); }
-.shop-row.checking .box::after, .shop-row.done .box::after { transform: rotate(45deg) scale(1); }
-.shop-row.checking .name, .shop-row.done .name { color: var(--muted); text-decoration: line-through; }
-.shop-row.checking { opacity: 0; max-height: 0; }
-.shop-x {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin-right: 6px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--muted);
-  font-size: 1rem;
-  cursor: pointer;
-}
-.shop-x:hover, .shop-x:focus-visible { background: var(--bg); color: var(--danger); }
-
-.shop-empty {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 28px 16px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  text-align: center;
-}
-.shop-empty span { font-size: 2.2rem; }
-.shop-empty p:first-of-type { font-weight: 600; }
-
-.shop-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.shop-footer a, .shop-footer button {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: .9rem;
-  text-decoration: none;
-  cursor: pointer;
-}
-.shop-footer a:hover, .shop-footer button:hover { color: var(--text); }
-
-@media (prefers-reduced-motion: reduce) {
-  .shop-row, .box, .box::after { transition: none; }
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 .link-plain { background: none; border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; }
 .catalog li { padding: 2px 0 2px 4px; border-bottom: 1px solid var(--line); }

@@ -22,7 +22,7 @@ App web para móvil que sirve para repartir las tareas del hogar entre 2 y 4 per
 | F5 | Notas con buscador, PWA, exportar copia y guía del README | ✅ Hecha (commit `7912ce7`) |
 | F6 | Registrar compra e historial de compras | ✅ Hecha (commit `645f1f8`) |
 | F7 | Tareas: "Pendiente" en vez de "Backlog", borrar desde la tarjeta y apuntar periódicas hechas antes de tiempo | ✅ Hecha (commit `2935180`) |
-| F8 | Duración de las tareas, estadísticas, nuevo diseño de la compra y plan de limpieza | ✅ Hecha |
+| F8 | Duración de las tareas, estadísticas y plan de limpieza | ✅ Hecha |
 
 Al terminar cada fase: commit, actualizar esta tabla y anotar qué probar desde el móvil.
 
@@ -97,11 +97,11 @@ Archivos: `js/views/purchases.js` (ruta `#/compras`), y la operación `shopRegis
 - [x] Al marcar una periódica como hecha, el aviso dice cuándo toca la próxima vez
 - [x] En el historial, "hecha" cuenta en la semana en que se hizo, no en la que estaba planificada
 
-### F8: Duración, estadísticas, compra y plan de limpieza ✅
+### F8: Duración, estadísticas y plan de limpieza ✅
 - [x] Tareas: **duración aproximada** opcional (minutos, con atajos 5, 15, 30 y 60). Se ve en la tarjeta (⏱) y la semana muestra el total pendiente
 - [x] Al marcar "hecha", el historial guarda la duración de ese momento (`minutes`), para que cambiarla después no altere lo ya hecho
 - [x] Pantalla **Estadísticas** (`#/estadisticas`, en *Más*): tareas hechas y tiempo dedicado por persona, por semana, 4 semanas, 3 meses o todo (`stats()`)
-- [x] **Compra** rediseñada: resumen (por comprar / en el carro), campo con botón +, chips de **Frecuentes**, lista con casillas, ✕ para quitar sin comprar (`shopRemove`) y **Registrar compra** al pie del carro
+- [x] Se probó un rediseño de la **Compra** (lista con casillas), pero se volvió al diseño de tarjetas. Queda la operación `shopRemove` (quitar sin comprar), aún sin botón
 - [x] **Planes de tareas** (`js/seeds.js`, operación `seed`): se cargan solos una vez al abrir la app. El plan `limpieza-2026-12` (18 tareas periódicas con su duración) empieza la semana del 21 de diciembre de 2026. Si una se hace antes, la cuenta empieza desde ese día
 - [x] Las mensuales y quincenales del plan se reparten en semanas distintas (`weeksLater`). Para los móviles que ya lo habían cargado todo junto, `seedShift` (una sola vez) mueve las que siguen sin tocar
 - [x] Las tareas de un plan son tareas normales: se editan, se borran o se hacen como cualquier otra, y el plan no las vuelve a crear
