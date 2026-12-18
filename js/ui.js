@@ -54,3 +54,11 @@ export function fillPicks(ul, names, onPick) {
   ul.replaceChildren(...names.map((name) => el('li', {},
     el('button', { type: 'button', onpointerdown: (e) => e.preventDefault(), onclick: () => onPick(name) }, name))));
 }
+
+/** 75 → '1 h 15 min'; 0 o null → '0 min' */
+export function fmtMinutes(m) {
+  m = Math.round(m || 0);
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return `${r} min`;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}

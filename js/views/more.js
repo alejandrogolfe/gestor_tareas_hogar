@@ -40,6 +40,7 @@ export default function more(root) {
         el('button', { class: 'btn', type: 'submit' }, 'Guardar'),
       ),
     ),
+    el('a', { class: 'btn link', href: '#/estadisticas' }, '📊 Estadísticas'),
     el('a', { class: 'btn link', href: '#/historial' }, '📜 Historial'),
     el('section', { class: 'card stack' },
       el('h2', {}, 'Datos'),

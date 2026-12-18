@@ -44,6 +44,7 @@ export function emptyState() {
   return {
     version: VERSION, members: {}, tasks: [], history: [], shopping: [],
     catalog: {}, recipes: [], notes: [], lastRollover: null,
+    seeds: [], // claves de los planes de tareas ya cargados (ver js/seeds.js)
     purchases: [], // compras registradas: [{id, ts, user, items: ['Leche', ...]}]
     opIds: [], // ids de las últimas operaciones aplicadas, para no aplicar dos veces la misma
   };
@@ -64,6 +65,25 @@ export const sortTasks = (tasks) =>
 
 export const needsRollover = (s, week) => !s.lastRollover || s.lastRollover < week;
 
+/**
+ * Estadísticas por persona desde la semana `since` (incluida; null = todo): tareas hechas y minutos.
+ * Los minutos salen de la entrada del historial; si es antigua y no los tiene, de la tarea.
+ */
+export function stats(history, tasks, since = null) {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const out = {};
+  for (const h of history) {
+    if (h.action !== 'hecha' || (since && h.week < since)) continue;
+    const o = (out[h.user] ??= { done: 0, minutes: 0 });
+    o.done += 1;
+    o.minutes += h.minutes ?? byId.get(h.taskId)?.minutes ?? 0;
+  }
+  return out;
+}
+
+/** Duración en minutos: entero positivo (máx. 24 h) o null si no se indica. */
+export const cleanMinutes = (m) => (m !== '' && m != null && +m > 0 ? Math.min(Math.round(+m), 1440) : null);
+
 /** Tareas hechas por persona desde la semana `since` (incluida). */
 export function doneCounts(history, since) {
   const counts = {};
@@ -80,7 +100,9 @@ function findTask(s, id) {
 }
 
 function log(s, op, action, t, week = t.week) {
-  s.history.push({ ts: op.ts, user: op.user, action, taskId: t.id, title: t.title, week });
+  const h = { ts: op.ts, user: op.user, action, taskId: t.id, title: t.title, week };
+  if (action === 'hecha' && t.minutes) h.minutes = t.minutes; // para las estadísticas
+  s.history.push(h);
 }
 
 /**
@@ -194,8 +216,8 @@ export const OPS = {
       const periodic = a.type === 'periodica';
       const t = {
         id: a.id, title: a.title, type: a.type, everyDays: periodic ? a.everyDays : null,
-        urgency: a.urgency, week: a.week, assignee: null, status: 'pendiente',
-        nextDue: periodic ? a.today : null, notes: a.notes || '', createdBy: op.user, createdAt: op.ts,
+        urgency: a.urgency, week: a.week, assignee: null, status: 'pendiente', minutes: cleanMinutes(a.minutes),
+        nextDue: periodic ? a.nextDue || a.today : null, notes: a.notes || '', createdBy: op.user, createdAt: op.ts,
       };
       s.tasks.push(t);
       log(s, op, 'creada', t);
@@ -205,7 +227,7 @@ export const OPS = {
   taskEdit: {
     apply(s, a, op) {
       const t = findTask(s, a.id);
-      Object.assign(t, { title: a.title, type: a.type, urgency: a.urgency, week: a.week, notes: a.notes || '' });
+      Object.assign(t, { title: a.title, type: a.type, urgency: a.urgency, week: a.week, notes: a.notes || '', minutes: cleanMinutes(a.minutes) });
       t.everyDays = a.type === 'periodica' ? a.everyDays : null;
       t.nextDue = a.type === 'periodica' ? t.nextDue || a.today : null;
       log(s, op, 'editada', t);
@@ -280,6 +302,11 @@ export const OPS = {
     },
     msg: (a) => `registra compra (${a.count} productos)`,
   },
+  // Quita un producto de la lista sin comprarlo.
+  shopRemove: {
+    apply(s, a) { s.shopping = s.shopping.filter((i) => i.id !== a.id); },
+    msg: (a) => `quita '${a.name}'`,
+  },
   catalogRemove: {
     apply(s, a) { delete s.catalog[a.key]; },
     msg: (a) => `olvida '${a.key}'`,
@@ -314,6 +341,22 @@ export const OPS = {
   noteDelete: {
     apply(s, a) { s.notes = s.notes.filter((n) => n.id !== a.id); },
     msg: () => 'borra una nota',
+  },
+  // Carga un plan de tareas periódicas una sola vez (a.key). Se salta las que ya existen con ese título.
+  seed: {
+    apply(s, a, op) {
+      if (s.seeds.includes(a.key)) return;
+      s.seeds.push(a.key);
+      const existing = new Set(s.tasks.filter((t) => t.status === 'pendiente').map((t) => normalize(t.title)));
+      for (const x of a.tasks) {
+        if (existing.has(normalize(x.title))) continue;
+        OPS.taskCreate.apply(s, {
+          id: x.id, title: x.title, type: 'periodica', everyDays: x.everyDays, urgency: x.urgency || 'media',
+          week: a.week, nextDue: a.nextDue, minutes: x.minutes, notes: x.notes, today: a.nextDue,
+        }, op);
+      }
+    },
+    msg: (a) => `plan de tareas '${a.key}'`,
   },
   // Cambio de semana. Idempotente: si ya se hizo para esta semana, no hace nada.
   rollover: {

@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isoWeek, weekMonday, addWeeks, addDays, daysBetween, normalize,
-  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest, pendingKeys, splitMissing, recommend, searchNotes,
+  emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest, pendingKeys, splitMissing, recommend, searchNotes, stats, cleanMinutes,
 } from '../js/logic.js';
+import { PLANS, seedArgs } from '../js/seeds.js';
 
 test('isoWeek: semanas ISO, incluidos cambios de año', () => {
   assert.equal(isoWeek('2026-12-15'), '2026-W51');
@@ -284,4 +285,56 @@ test('hecha cuenta en la semana en que se hace, no en la que estaba planificada'
   const s = withTask({ week: '2026-W52' }); // planificada para la semana que viene
   applyOp(s, op('taskDone', { id: 't1', title: 'Fregar baño', today: '2026-12-15' }));
   assert.equal(s.history.at(-1).week, '2026-W51');
+});
+
+// ---------- Duración, estadísticas y planes ----------
+test('duración: se guarda al crear y editar, y vacía es null', () => {
+  const s = withTask({ minutes: '15' });
+  assert.equal(s.tasks[0].minutes, 15);
+  applyOp(s, op('taskEdit', { id: 't1', title: 'Fregar baño', type: 'puntual', urgency: 'media', week: '2026-W51', minutes: '', today: '2026-12-15' }));
+  assert.equal(s.tasks[0].minutes, null);
+  assert.equal(cleanMinutes('-3'), null);
+  assert.equal(cleanMinutes('abc'), null);
+});
+
+test('stats: tareas y minutos por persona, con la duración del momento en que se hizo', () => {
+  const s = withTask({ type: 'periodica', everyDays: 7, minutes: 20 });
+  applyOp(s, op('taskDone', { id: 't1', title: 'x', today: '2026-12-15' }, 'ana'));
+  s.tasks[0].minutes = 30; // cambiar la duración después no altera lo ya hecho
+  applyOp(s, op('taskDone', { id: 't1', title: 'x', today: '2026-12-22' }, 'luis'));
+  s.history.push({ action: 'hecha', user: 'ana', taskId: 't1', week: '2026-W40' }); // antigua, sin minutos
+  assert.deepEqual(stats(s.history, s.tasks), { ana: { done: 2, minutes: 50 }, luis: { done: 1, minutes: 30 } });
+  assert.deepEqual(stats(s.history, s.tasks, '2026-W51'), { ana: { done: 1, minutes: 20 }, luis: { done: 1, minutes: 30 } });
+});
+
+test('seed: carga el plan una sola vez, en su semana, y la periodicidad sigue si se adelanta', () => {
+  const s = emptyState();
+  applyOp(s, op('taskCreate', { id: 'x', title: 'Mampara', type: 'puntual', urgency: 'media', week: null, today: '2026-12-15' }));
+  let i = 0;
+  const args = seedArgs(PLANS[0], () => `s${++i}`, '2026-W51');
+  assert.equal(args.week, '2026-W52');
+  assert.equal(args.nextDue, '2026-12-21');
+  applyOp(s, op('seed', args));
+  applyOp(s, op('seed', seedArgs(PLANS[0], () => `z${++i}`, '2026-W51'))); // otro móvil
+  const seeded = s.tasks.filter((t) => t.id !== 'x');
+  assert.equal(seeded.length, PLANS[0].tasks.length - 1); // 'Mampara' ya existía
+  const campana = seeded.find((t) => t.title === 'Limpiar la campana');
+  assert.deepEqual([campana.type, campana.everyDays, campana.minutes, campana.week, campana.nextDue],
+    ['periodica', 4, 5, '2026-W52', '2026-12-21']);
+  // Se adelanta: hecha el viernes 18 → la próxima, 4 días después (martes 22), entra con el cambio de semana
+  applyOp(s, op('taskDone', { id: campana.id, title: campana.title, today: '2026-12-18' }));
+  assert.equal(campana.nextDue, '2026-12-22');
+  assert.equal(campana.week, null);
+  s.lastRollover = '2026-W51';
+  applyOp(s, op('rollover', { week: '2026-W52', today: '2026-12-21' }));
+  assert.equal(campana.week, '2026-W52');
+  // Si ya pasó la semana de inicio, empieza en la actual
+  assert.equal(seedArgs(PLANS[0], () => 'q', '2027-W02').week, '2027-W02');
+});
+
+test('shopRemove quita un producto sin comprarlo', () => {
+  const s = emptyState();
+  add(s, 'Pan', 'Leche');
+  applyOp(s, op('shopRemove', { id: s.shopping[0].id, name: 'Pan' }));
+  assert.deepEqual(s.shopping.map((i) => i.name), ['Leche']);
 });

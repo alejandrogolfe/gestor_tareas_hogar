@@ -1,7 +1,7 @@
 // Tareas: "Semana" (con selector de semana) y "Pendiente" (tareas sin semana; internamente, week = null).
 import * as store from '../store.js';
-import { el, toast, memberName, shortDate, refreshView, openSheet } from '../ui.js';
-import { isoWeek, addWeeks, weekMonday, weekSunday, today, sortTasks, uid, nextDueAfter } from '../logic.js';
+import { el, toast, memberName, shortDate, refreshView, openSheet, fmtMinutes } from '../ui.js';
+import { isoWeek, addWeeks, weekMonday, weekSunday, today, sortTasks, uid, nextDueAfter, cleanMinutes } from '../logic.js';
 
 let tab = 'semana'; // 'semana' | 'backlog'
 let viewWeek = null; // semana que se está mirando (null = la actual)
@@ -45,6 +45,7 @@ function weekView(s, week) {
   const pending = sortTasks(s.tasks.filter((t) => t.status === 'pendiente' && t.week === week));
   const closed = s.history.filter((h) => h.week === week && (h.action === 'hecha' || h.action === 'descartada')).reverse();
   const go = (n) => { viewWeek = addWeeks(week, n); refreshView(); };
+  const pendingMin = pending.reduce((sum, t) => sum + (t.minutes || 0), 0);
 
   return el('div', { class: 'stack' },
     el('div', { class: 'weeknav' },
@@ -56,6 +57,9 @@ function weekView(s, week) {
         disabled: week >= addWeeks(current, 1), onclick: () => go(1),
       }, '›'),
     ),
+    pending.length > 0 && el('p', { class: 'week-total muted small' },
+      `${pending.length} pendiente${pending.length === 1 ? '' : 's'}`,
+      pendingMin > 0 && ` · ≈ ${fmtMinutes(pendingMin)}`),
     pending.length
       ? pending.map((t) => taskCard(s, t, false))
       : el('p', { class: 'empty' }, week < current ? 'No quedó nada pendiente.' : 'No hay tareas para esta semana. 🎉'),
@@ -94,6 +98,7 @@ function taskCard(s, t, inBacklog) {
       el('span', { class: 'task-title' }, t.title),
       el('span', { class: 'task-meta' },
         el('span', { class: `tag u-${t.urgency}` }, URG_LABEL[t.urgency]),
+        t.minutes && el('span', {}, `⏱ ${fmtMinutes(t.minutes)}`),
         t.type === 'periodica' && el('span', {}, `🔁 ${everyLabel(t.everyDays)}`),
         inBacklog && t.type === 'periodica' && el('span', {}, `toca el ${shortDate(t.nextDue)}`),
         t.assignee && el('span', { class: 'who' }, `👤 ${memberName(s, t.assignee)}`),
@@ -154,6 +159,15 @@ function taskForm(t, defaultWeek = null) {
     weeks.map((w) => el('option', { value: w }, `${weekName(w)} (${weekRange(w)})`)));
   dest.value = initialWeek || '';
 
+  // Duración aproximada (opcional): sirve para las estadísticas de tiempo dedicado.
+  const minutes = el('input', {
+    type: 'number', min: 1, max: 1440, inputMode: 'numeric', value: t?.minutes || '', placeholder: 'Opcional',
+  });
+  const minChip = (n) => el('button', { type: 'button', class: 'chip', onclick: () => { minutes.value = n; } }, fmtMinutes(n));
+  const minutesRow = el('div', { class: 'stack' },
+    el('label', {}, 'Duración aproximada (minutos)'),
+    el('div', { class: 'row' }, minutes, minChip(5), minChip(15), minChip(30), minChip(60)));
+
   const notes = el('textarea', { class: 'short', rows: 2, maxLength: 500, value: t?.notes || '', placeholder: 'Notas (opcional)' });
 
   function submit(e) {
@@ -161,6 +175,7 @@ function taskForm(t, defaultWeek = null) {
     const args = {
       title: title.value.trim(), type: type.value, everyDays: Math.max(1, +every.value || 7),
       urgency, week: dest.value || null, notes: notes.value.trim(), today: today(),
+      minutes: cleanMinutes(minutes.value),
     };
     if (!args.title) return;
     if (t) store.dispatch('taskEdit', { ...args, id: t.id });
@@ -188,6 +203,7 @@ function taskForm(t, defaultWeek = null) {
     title,
     el('div', { class: 'seg' }, urgBtns),
     type, everyRow,
+    minutesRow,
     el('label', {}, 'Cuándo'), dest,
     notes,
     t && el('p', { class: 'muted small' }, `Creada por ${memberName(store.getState(), t.createdBy)}`),

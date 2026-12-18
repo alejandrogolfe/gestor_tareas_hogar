@@ -1,6 +1,7 @@
 // Arranque, router por hash y barra de navegación.
 import * as store from './store.js';
-import { isoWeek, today, needsRollover } from './logic.js';
+import { isoWeek, today, needsRollover, uid } from './logic.js';
+import { PLANS, seedArgs } from './seeds.js';
 import setup from './views/setup.js';
 import tasks from './views/tasks.js';
 import history from './views/history.js';
@@ -9,6 +10,7 @@ import recipes from './views/recipes.js';
 import notes from './views/notes.js';
 import purchases from './views/purchases.js';
 import more from './views/more.js';
+import statsView from './views/stats.js';
 
 const ROUTES = {
   tareas: { title: 'Tareas', view: tasks },
@@ -17,6 +19,7 @@ const ROUTES = {
   notas: { title: 'Notas', view: notes },
   mas: { title: 'Más', view: more },
   historial: { title: 'Historial', view: history, nav: 'mas' },
+  estadisticas: { title: 'Estadísticas', view: statsView, nav: 'mas' },
   compras: { title: 'Historial de compras', view: purchases, nav: 'compra' },
 };
 
@@ -72,11 +75,16 @@ function renderStatus() {
   statusBtn.dataset.status = s;
 }
 
-// Cambio de semana: se lanza tras la primera carga del remoto y cada vez que cambian los datos.
+// Cambio de semana y planes de tareas pendientes de cargar: tras la primera carga del remoto y cada
+// vez que cambian los datos.
 let synced = false;
 function maybeRollover() {
+  if (!synced) return;
   const week = isoWeek();
-  if (synced && needsRollover(store.getState(), week)) store.dispatch('rollover', { week, today: today() });
+  if (needsRollover(store.getState(), week)) store.dispatch('rollover', { week, today: today() });
+  for (const plan of PLANS) {
+    if (!store.getState().seeds.includes(plan.key)) store.dispatch('seed', seedArgs(plan, uid));
+  }
 }
 
 async function boot() {
