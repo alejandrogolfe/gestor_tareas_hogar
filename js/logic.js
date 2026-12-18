@@ -343,6 +343,8 @@ export const OPS = {
     msg: () => 'borra una nota',
   },
   // Carga un plan de tareas periódicas una sola vez (a.key). Se salta las que ya existen con ese título.
+  // Después son tareas normales: se editan, se borran o se hacen como cualquier otra, y no se vuelven a crear.
+  // Cada tarea puede traer su propia semana y fecha (x.week, x.nextDue) para repartirlas en el tiempo.
   seed: {
     apply(s, a, op) {
       if (s.seeds.includes(a.key)) return;
@@ -352,11 +354,27 @@ export const OPS = {
         if (existing.has(normalize(x.title))) continue;
         OPS.taskCreate.apply(s, {
           id: x.id, title: x.title, type: 'periodica', everyDays: x.everyDays, urgency: x.urgency || 'media',
-          week: a.week, nextDue: a.nextDue, minutes: x.minutes, notes: x.notes, today: a.nextDue,
+          week: 'week' in x ? x.week : a.week, nextDue: x.nextDue || a.nextDue,
+          minutes: x.minutes, notes: x.notes, today: x.nextDue || a.nextDue,
         }, op);
       }
     },
     msg: (a) => `plan de tareas '${a.key}'`,
+  },
+  // Reparte en el tiempo las tareas de un plan que se cargó todo en la misma semana (una sola vez, a.key).
+  // Solo toca las que siguen tal cual se cargaron: pendientes, con la fecha inicial (a.from) y sin hacer nunca.
+  seedShift: {
+    apply(s, a) {
+      if (s.seeds.includes(a.key)) return;
+      s.seeds.push(a.key);
+      const doneIds = new Set(s.history.filter((h) => h.action === 'hecha').map((h) => h.taskId));
+      for (const x of a.tasks) {
+        const t = s.tasks.find((t) => t.status === 'pendiente' && t.type === 'periodica'
+          && normalize(t.title) === normalize(x.title) && t.nextDue === a.from && !doneIds.has(t.id));
+        if (t) Object.assign(t, { week: x.week, nextDue: x.nextDue });
+      }
+    },
+    msg: (a) => `reparte el plan '${a.key}'`,
   },
   // Cambio de semana. Idempotente: si ya se hizo para esta semana, no hace nada.
   rollover: {

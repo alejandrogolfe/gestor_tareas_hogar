@@ -103,6 +103,8 @@ Archivos: `js/views/purchases.js` (ruta `#/compras`), y la operación `shopRegis
 - [x] Pantalla **Estadísticas** (`#/estadisticas`, en *Más*): tareas hechas y tiempo dedicado por persona, por semana, 4 semanas, 3 meses o todo (`stats()`)
 - [x] **Compra** rediseñada: resumen (por comprar / en el carro), campo con botón +, chips de **Frecuentes**, lista con casillas, ✕ para quitar sin comprar (`shopRemove`) y **Registrar compra** al pie del carro
 - [x] **Planes de tareas** (`js/seeds.js`, operación `seed`): se cargan solos una vez al abrir la app. El plan `limpieza-2026-12` (18 tareas periódicas con su duración) empieza la semana del 21 de diciembre de 2026. Si una se hace antes, la cuenta empieza desde ese día
+- [x] Las mensuales y quincenales del plan se reparten en semanas distintas (`weeksLater`). Para los móviles que ya lo habían cargado todo junto, `seedShift` (una sola vez) mueve las que siguen sin tocar
+- [x] Las tareas de un plan son tareas normales: se editan, se borran o se hacen como cualquier otra, y el plan no las vuelve a crear
 - [x] Tests: duración, `stats`, `seed` (una sola vez, sin duplicar títulos) y `shopRemove`
 
 ### Ideas para más adelante (no hechas)

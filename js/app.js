@@ -1,7 +1,7 @@
 // Arranque, router por hash y barra de navegación.
 import * as store from './store.js';
 import { isoWeek, today, needsRollover, uid } from './logic.js';
-import { PLANS, seedArgs } from './seeds.js';
+import { PLANS, SHIFTS, seedArgs, shiftArgs } from './seeds.js';
 import setup from './views/setup.js';
 import tasks from './views/tasks.js';
 import history from './views/history.js';
@@ -84,6 +84,9 @@ function maybeRollover() {
   if (needsRollover(store.getState(), week)) store.dispatch('rollover', { week, today: today() });
   for (const plan of PLANS) {
     if (!store.getState().seeds.includes(plan.key)) store.dispatch('seed', seedArgs(plan, uid));
+  }
+  for (const shift of SHIFTS) {
+    if (!store.getState().seeds.includes(shift.key)) store.dispatch('seedShift', shiftArgs(shift));
   }
 }
 

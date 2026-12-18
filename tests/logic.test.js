@@ -4,7 +4,7 @@ import {
   isoWeek, weekMonday, addWeeks, addDays, daysBetween, normalize,
   emptyState, migrate, applyOp, commitMessage, sortTasks, doneCounts, suggest, pendingKeys, splitMissing, recommend, searchNotes, stats, cleanMinutes,
 } from '../js/logic.js';
-import { PLANS, seedArgs } from '../js/seeds.js';
+import { PLANS, SHIFTS, seedArgs, shiftArgs } from '../js/seeds.js';
 
 test('isoWeek: semanas ISO, incluidos cambios de año', () => {
   assert.equal(isoWeek('2026-12-15'), '2026-W51');
@@ -337,4 +337,49 @@ test('shopRemove quita un producto sin comprarlo', () => {
   add(s, 'Pan', 'Leche');
   applyOp(s, op('shopRemove', { id: s.shopping[0].id, name: 'Pan' }));
   assert.deepEqual(s.shopping.map((i) => i.name), ['Leche']);
+});
+
+test('seed: mensuales y quincenales repartidas en semanas distintas', () => {
+  const s = emptyState();
+  let i = 0;
+  applyOp(s, op('seed', seedArgs(PLANS[0], () => `s${++i}`, '2026-W51')));
+  const by = (title) => s.tasks.find((t) => t.title === title);
+  assert.deepEqual([by('Limpiar espejo entrada').week, by('Limpiar espejo entrada').nextDue], ['2026-W52', '2026-12-21']);
+  assert.deepEqual([by('Limpiar espejo vestidor').week, by('Limpiar espejo vestidor').nextDue], [null, '2026-12-28']);
+  assert.equal(by('Limpiar ventanal balcón').nextDue, '2027-01-04');
+  assert.equal(by('Chapado del baño').nextDue, '2027-01-11');
+  // Minutos de la primera semana: ya no se juntan todas
+  const first = s.tasks.filter((t) => t.week === '2026-W52').reduce((m, t) => m + t.minutes, 0);
+  assert.equal(first, 160);
+  // Cambio a la W53: entran las que tocan esa semana
+  s.lastRollover = '2026-W52';
+  applyOp(s, op('rollover', { week: '2026-W53', today: '2026-12-28' }));
+  assert.equal(by('Limpiar ventanales habitación').week, '2026-W53');
+  assert.equal(by('Chapado del baño').week, null);
+  // Son tareas normales: editarlas o borrarlas no hace que el plan vuelva a crearlas
+  applyOp(s, op('taskDelete', { id: by('Mampara').id, title: 'Mampara' }));
+  applyOp(s, op('seed', seedArgs(PLANS[0], () => `z${++i}`, '2026-W53')));
+  assert.equal(by('Mampara'), undefined);
+});
+
+test('seedShift: reparte un plan que ya se cargó todo junto, sin tocar lo que se ha hecho o cambiado', () => {
+  const s = emptyState();
+  let i = 0;
+  const all = seedArgs(PLANS[0], () => `s${++i}`, '2026-W51');
+  all.tasks = all.tasks.map((t) => ({ ...t, week: '2026-W52', nextDue: '2026-12-21' })); // como se cargó antes
+  applyOp(s, op('seed', all));
+  const by = (title) => s.tasks.find((t) => t.title === title);
+  applyOp(s, op('taskDone', { id: by('Limpiar balcón').id, title: 'Limpiar balcón', today: '2026-12-18' })); // ya hecha
+  by('Chapado del baño').nextDue = '2026-12-23'; // cambiada a mano
+  applyOp(s, op('seedShift', shiftArgs(SHIFTS[0], '2026-W51')));
+  assert.deepEqual([by('Limpiar ventanales habitación').week, by('Limpiar ventanales habitación').nextDue], [null, '2026-12-28']);
+  assert.deepEqual([by('Limpiar espejo vestidor').week, by('Limpiar espejo vestidor').nextDue], [null, '2026-12-28']);
+  assert.equal(by('Limpiar ventanal balcón').nextDue, '2027-01-04');
+  assert.equal(by('Limpiar balcón').nextDue, '2027-01-17'); // hecha el 18-dic: sigue su cuenta
+  assert.equal(by('Chapado del baño').nextDue, '2026-12-23');
+  assert.equal(by('Hacer el chapado de la cocina').week, '2026-W52'); // la primera no se mueve
+  // Una sola vez
+  by('Limpiar ventanal balcón').nextDue = '2026-12-21';
+  applyOp(s, op('seedShift', shiftArgs(SHIFTS[0], '2026-W51')));
+  assert.equal(by('Limpiar ventanal balcón').nextDue, '2026-12-21');
 });
